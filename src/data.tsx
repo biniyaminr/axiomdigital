@@ -5,16 +5,26 @@ export interface Project {
   location: string;
   image: string;
   description: string;
+  gallery?: string[];
+  liveLink?: string;
+  githubLink?: string;
 }
 
 export const projects: Project[] = [
   {
     id: 1,
     title: "Simama Kaffe",
-    category: "Coffee",
+    category: "Logistic",
     location: "Norway",
-    image: "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=800&q=80",
-    description: "Brand identity and packaging for an international distributor."
+    image: '/images/simamaproject/simamakaffe.png',
+    description: "Brand identity and packaging for an international distributor.",
+    gallery: [
+      '/images/simama-truck.jpg',
+      '/images/simamaproject/simamakaffe.png',
+      '/images/simamaproject/simamakaffe(1).png',
+      '/images/simamaproject/simamaministrybusnesscard.png',
+      // '/images/simamaproject/simamaministrylogo.png'
+    ]
   },
   {
     id: 2,
@@ -22,7 +32,9 @@ export const projects: Project[] = [
     category: "Tech",
     location: "USA",
     image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&q=80",
-    description: "Full-stack web development for a US service business."
+    description: "Full-stack web development for a US service business.",
+    liveLink: 'https://agape-roof-cleaning.netlify.app/',
+    githubLink: 'https://github.com/biniyaminr/Agape_roof_cleaning.git'
   },
   {
     id: 3,
@@ -35,26 +47,43 @@ export const projects: Project[] = [
   {
     id: 4,
     title: "Melorina Book",
-    category: "Tech",
-    location: "Ethiopia",
-    image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=800&q=80",
-    description: "Academic publishing platform for higher education."
-  },
-  {
-    id: 5,
-    title: "Halada",
     category: "Media",
     location: "Ethiopia",
-    image: "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800&q=80",
-    description: "Social media retention strategy and brand management."
+    image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=800&q=80",
+    description: "The official digital platform for the acclaimed Ethiopian psychological novel \"Melorina\". A web experience exploring historical narratives and the human struggle for immortality through ancient wisdom.",
+    liveLink: 'https://melorinabook.com/'
+  },
+  {
+    id: 5, // Make sure this ID number is unique (in order)
+    title: "Halada",
+    category: "Growth",
+    location: "Ethiopia",
+    image: '/images/Halada/versace eros.png',
+    description: "Social media retention strategy and brand management.",
+    liveLink: 'https://www.instagram.com/halada_collection/',
+    gallery: [
+      '/images/Halada/blue de channel.png',
+      '/images/Halada/dior.png',
+      '/images/Halada/myway.png',
+      '/images/Halada/versace eros.png'
+    ]
   },
   {
     id: 6,
     title: "True Praise Sound",
     category: "Media",
     location: "Ethiopia",
-    image: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=800&q=80",
-    description: "Audio visual identity for a production studio."
+    image:'/images/truepraise/1.png',
+    description: "Audio visual identity for a production studio.",
+    gallery: [
+      '/images/truepraise/1.png',
+      '/images/truepraise/2.png',
+      '/images/truepraise/3.png',
+      '/images/truepraise/4.png',
+      '/images/truepraise/5.png',
+      '/images/truepraise/6.png',
+      '/images/truepraise/7.png'
+    ]
   },
   {
     id: 7,
@@ -62,8 +91,24 @@ export const projects: Project[] = [
     category: "Media",
     location: "Digital",
     image: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800&q=80",
-    description: "Historical storytelling platform."
-  }
+    description: "Historical storytelling platform.",
+    liveLink: 'https://www.youtube.com/@TarikChronicles'
+  },
+  {
+    id: 8,
+    title: "Simama Express",
+    category: "Coffee",
+    location: "Norway",
+    image: '/images/simamaproject/simama_express_logo.png',
+    description: "Brand identity and packaging for an international distributor.",
+    gallery: [
+      '/images/simama-truck.jpg',
+      '/images/simamaproject/simamakaffe.png',
+      '/images/simamaproject/simamakaffe(1).png',
+      '/images/simamaproject/simamaministrybusnesscard.png',
+      // '/images/simamaproject/simamaministrylogo.png'
+    ]
+  },
 ];
 
 export const clients = [
