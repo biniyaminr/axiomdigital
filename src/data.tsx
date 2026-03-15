@@ -247,7 +247,19 @@ export const projects: Project[] = [
       '/images/miracle/miracle5.png'
     ],
     liveLink: 'https://mobile-app-development-website-b6y94tppi-biniyaminrs-projects.vercel.app'
-
+  },
+  {
+    id: 18,
+    title: "Audio Engineering & Production",
+    category: "Music Production",
+    location: "Global",
+    image: '/images/audioEngineering/audio1.png',
+    description: "A curated collection of original music production and sound design. This audio expertise complements my visual and development work, allowing for cohesive multimedia experiences. Tech Stack: Sound Design, Audio Mixing, Music Production",
+    gallery: [
+      '/images/audioEngineering/audio1.png',
+      '/images/audioEngineering/audio2.png'
+    ],
+    liveLink: 'https://soundcloud.com/biniyam-dereje'
   }
 ];
 
