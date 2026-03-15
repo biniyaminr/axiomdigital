@@ -297,19 +297,19 @@ export const testimonials: Testimonial[] = [
   },
   {
     id: 2,
-    name: "Client from Upwork",
-    location: "Global",
-    text: "Biniyam is a talented Front-end developer and one of the best. His attention to details and ability to translate concepts into a working solution is incredible.",
-    service: "Create a Responsive HTML page",
+    name: "Client from USA 🇺🇸",
+    location: "USA",
+    text: "Biniyam is a talented Front-end developer and one of the best. Incredible attention to detail.",
+    service: "Frontend Development",
     platform: 'Upwork',
     platformLink: 'https://www.upwork.com/freelancers/~01f0830667e3692ae9'
   },
   {
     id: 3,
-    name: "Client from Upwork",
+    name: "Repeat Client",
     location: "Global",
-    text: "A very professional person, it was very great working with Biniyam & I highly suggest his services as he is very efficant & understanding.",
-    service: "Convert Figma into website",
+    text: "A very professional person. Highly suggest his services as he is very efficient & understanding.",
+    service: "Web Development",
     platform: 'Upwork',
     platformLink: 'https://www.upwork.com/freelancers/~01f0830667e3692ae9'
   }

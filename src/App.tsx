@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, useScroll, useTransform, AnimatePresence, MotionValue } from 'framer-motion';
-import { Globe, Code, Palette, Award, Github, Linkedin, Mail, Menu, X, ExternalLink, Star } from 'lucide-react';
+import { Globe, Code, Palette, Github, Linkedin, Menu, X, ExternalLink, Star, TrendingUp, Camera, Copy, Check } from 'lucide-react';
 import { projects, clients, Project, testimonials } from './data';
 import ContactModal from './ContactModal';
 import ProjectDetailModal from './ProjectDetailModal';
@@ -82,13 +82,18 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen, onContactClick }: {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = ['Work', 'Services', 'About', 'Contact'];
+  const navLinks = [
+    { name: 'Work', href: '#work' },
+    { name: 'Capabilities', href: '#capabilities' },
+    { name: 'Tech Stack', href: '#tech-stack' },
+    { name: 'Reviews', href: '#reviews' }
+  ];
 
   return (
     <motion.nav
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-[#0a0a0a]/95 backdrop-blur-md border-b border-zinc-800' : 'bg-transparent'
+      className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-[#0a0a0a]/80 backdrop-blur-xl border-b border-white/10' : 'bg-transparent'
         }`}
     >
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
@@ -97,27 +102,30 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen, onContactClick }: {
             className="text-2xl font-bold tracking-tighter"
             whileHover={{ scale: 1.05 }}
           >
-            Apex Digital
+            Axiom Digital
           </motion.div>
 
           <div className="hidden md:flex items-center gap-8">
             {navLinks.map((link) => (
               <a
-                key={link}
-                href={`#${link.toLowerCase()}`}
+                key={link.name}
+                href={link.href}
                 className="text-zinc-400 hover:text-white transition-colors duration-200 text-sm font-medium"
               >
-                {link}
+                {link.name}
               </a>
             ))}
-            <motion.button
+            <motion.a
+              href="https://cal.com/axiomdigital/30min"
+              target="_blank"
+              rel="noopener noreferrer"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={onContactClick}
-              className="bg-white text-black px-6 py-2.5 rounded-full font-medium text-sm hover:bg-zinc-200 transition-colors"
+              className="relative px-6 py-2.5 rounded-full font-medium text-sm text-white overflow-hidden group border border-white/20 hover:border-blue-500/50 transition-colors"
             >
-              Start a Project
-            </motion.button>
+              <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-blue-500/20 to-purple-500/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <span className="relative z-10 flex items-center gap-2">Start a Project</span>
+            </motion.a>
           </div>
 
           <button
@@ -134,17 +142,17 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen, onContactClick }: {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
-          className="md:hidden bg-[#0a0a0a] border-t border-zinc-800"
+          className="md:hidden bg-[#0a0a0a] border-t border-white/10"
         >
           <div className="px-6 py-6 space-y-4">
             {navLinks.map((link) => (
               <a
-                key={link}
-                href={`#${link.toLowerCase()}`}
+                key={link.name}
+                href={link.href}
                 className="block text-zinc-400 hover:text-white transition-colors text-lg"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                {link}
+                {link.name}
               </a>
             ))}
             <button
@@ -152,9 +160,10 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen, onContactClick }: {
                 setMobileMenuOpen(false);
                 onContactClick();
               }}
-              className="w-full bg-white text-black px-6 py-3 rounded-full font-medium"
+              className="w-full relative px-6 py-3 rounded-full font-medium text-white border border-white/20 overflow-hidden"
             >
-              Start a Project
+              <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-blue-500/30 to-purple-500/30" />
+              <span className="relative z-10">Start a Project</span>
             </button>
           </div>
         </motion.div>
@@ -164,81 +173,118 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen, onContactClick }: {
 }
 
 function Hero({ opacity, onContactClick }: { opacity: MotionValue<number>; onContactClick: () => void }) {
-  return (
-    <section className="relative min-h-screen flex items-center justify-center pt-20 px-6">
-      <div className="absolute inset-0 bg-gradient-to-br from-zinc-900/50 via-[#0a0a0a] to-[#0a0a0a]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-zinc-800/20 via-transparent to-transparent" />
+  const tools = [
+    { name: 'React', color: 'text-cyan-400', bg: 'bg-cyan-400/10' },
+    { name: 'Next.js', color: 'text-white', bg: 'bg-white/10' },
+    { name: 'Tailwind CSS', color: 'text-sky-400', bg: 'bg-sky-400/10' },
+    { name: 'Figma', color: 'text-pink-400', bg: 'bg-pink-400/10' },
+    { name: 'WordPress', color: 'text-blue-500', bg: 'bg-blue-500/10' },
+  ];
 
+  return (
+    <section className="relative min-h-screen flex items-center justify-center pt-20 px-6 overflow-hidden">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-[#3B82F6]/20 to-[#8B5CF6]/20 blur-[120px] rounded-full mix-blend-screen animate-pulse pointer-events-none" />
+      
       <motion.div
         style={{ opacity }}
-        className="relative z-10 max-w-5xl mx-auto text-center"
+        className="relative z-10 max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center w-full"
       >
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="inline-block mb-6"
-        >
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-800/50 border border-zinc-700">
-            <Globe size={16} className="text-zinc-400" />
-            <span className="text-sm text-zinc-400">Operating Globally</span>
-          </div>
-        </motion.div>
-
-        <motion.h1
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="text-5xl md:text-7xl lg:text-8xl font-bold mb-6 tracking-tight leading-none"
-        >
-          Global Digital Infrastructure.
-          <br />
-          <span className="text-zinc-400">Kingdom Purpose.</span>
-        </motion.h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="text-lg md:text-xl text-zinc-400 max-w-3xl mx-auto mb-12"
-        >
-          A Multi-Disciplinary Studio bridging the Future of Digital Experiences Across Continents.
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          className="flex flex-col sm:flex-row items-center justify-center gap-4"
-        >
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="bg-white text-black px-8 py-4 rounded-full font-semibold text-lg hover:bg-zinc-200 transition-colors"
-            onClick={() => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })}
+        <div className="text-left">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="inline-block mb-8"
           >
-            View Our Work
-          </motion.button>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={onContactClick}
-            className="border border-zinc-700 text-white px-8 py-4 rounded-full font-semibold text-lg hover:bg-zinc-900 transition-colors"
+            <div className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 shadow-[0_0_15px_rgba(255,255,255,0.05)]">
+              <span className="text-sm text-zinc-300 font-medium">🌍 Operating Globally from Addis Ababa | ⭐ 5.0 Rated Studio</span>
+            </div>
+          </motion.div>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="text-5xl md:text-6xl lg:text-7xl font-bold mb-6 tracking-tight leading-tight"
           >
-            Get in Touch
-          </motion.button>
-        </motion.div>
+            Crafting <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 animate-pulse">High-Performance</span> Digital Experiences.
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+            className="text-lg md:text-xl text-zinc-400 mb-10 max-w-xl"
+          >
+            We engineer lightning-fast websites, seamless UI/UX, and scalable web apps for forward-thinking brands. Built with precision. Designed to convert.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.6 }}
+            className="flex flex-col sm:flex-row items-start sm:items-center gap-4"
+          >
+            <motion.a
+              href="https://cal.com/axiomdigital/30min"
+              target="_blank"
+              rel="noopener noreferrer"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="bg-white text-black px-8 py-4 rounded-full font-semibold text-lg hover:bg-zinc-200 transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+            >
+              Book a Discovery Call <ExternalLink size={18} />
+            </motion.a>
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => document.getElementById('tech-stack')?.scrollIntoView({ behavior: 'smooth' })}
+              className="px-8 py-4 rounded-full font-semibold text-lg text-white border border-white/10 hover:border-white/30 hover:bg-white/5 transition-all backdrop-blur-sm"
+            >
+              View Tech Stack
+            </motion.button>
+          </motion.div>
+        </div>
+
+        <div className="relative h-[600px] hidden lg:block" id="tech-stack" style={{ perspective: '1000px' }}>
+          <motion.div 
+            initial={{ opacity: 0, x: 50 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 1, delay: 0.5 }}
+            className="relative w-full h-full transform-gpu transition-transform duration-700 hover:scale-105 relative"
+            style={{ transformStyle: 'preserve-3d', transform: 'rotateY(-15deg) rotateX(10deg)' }}
+          >
+            {tools.map((tool, index) => (
+              <motion.div
+                key={tool.name}
+                animate={{ 
+                  y: [0, -15, 0]
+                }}
+                transition={{ 
+                  duration: 4 + index, 
+                  repeat: Infinity, 
+                  ease: "easeInOut",
+                  delay: index * 0.5
+                }}
+                className={`absolute p-6 rounded-3xl border border-white/10 backdrop-blur-xl ${tool.bg} shadow-2xl flex items-center justify-center`}
+                style={{
+                  top: `${10 + index * 15}%`,
+                  left: `${10 + (index % 3) * 20}%`,
+                  width: '160px',
+                  height: '160px',
+                  zIndex: tools.length - index,
+                  boxShadow: 'inset 0 0 20px rgba(255,255,255,0.05), 0 20px 40px rgba(0,0,0,0.5)',
+                  transform: `translateZ(${index * 30}px)`
+                }}
+              >
+                <div className="text-center">
+                  <span className={`font-bold tracking-tight text-xl ${tool.color}`}>{tool.name}</span>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
       </motion.div>
-
-      <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2">
-        <motion.div
-          animate={{ y: [0, 10, 0] }}
-          transition={{ duration: 2, repeat: Infinity }}
-          className="w-6 h-10 border-2 border-zinc-700 rounded-full flex items-start justify-center p-2"
-        >
-          <motion.div className="w-1.5 h-1.5 bg-white rounded-full" />
-        </motion.div>
-      </div>
     </section>
   );
 }
@@ -461,8 +507,9 @@ function ProjectCard({
 
 function Testimonials() {
   return (
-    <section id="testimonials" className="py-24 px-6 lg:px-8 border-t border-zinc-800 relative bg-[#0a0a0a]">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/5 via-transparent to-transparent pointer-events-none" />
+    <section id="reviews" className="py-24 px-6 lg:px-8 border-t border-white/5 relative overflow-hidden bg-[#0A0A0A]">
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#3B82F6]/5 blur-[120px] rounded-full pointer-events-none" />
+      
       <div className="max-w-7xl mx-auto relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -473,30 +520,25 @@ function Testimonials() {
         >
           <div className="flex justify-center gap-4 mb-8 flex-wrap">
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md shadow-lg">
-              <span className="font-bold text-white leading-none">Top Rated</span>
-              <span className="text-sm text-[#14A800] font-medium ml-1">on Upwork</span>
-            </div>
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md shadow-lg">
-              <span className="font-bold text-white leading-none">5.0</span>
+              <span className="font-bold text-white leading-none">Rated 5.0/5</span>
               <div className="flex items-center gap-0.5">
                 {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={14} className="text-[#F59E0B] fill-[#F59E0B]" />
+                  <Star key={i} size={14} className="text-[#3B82F6] fill-[#3B82F6]" />
                 ))}
               </div>
-              <span className="text-sm text-[#1DBF73] font-medium ml-1">on Fiverr</span>
+              <span className="text-sm text-zinc-300 font-medium ml-1">Worldwide</span>
             </div>
           </div>
 
-          <h2 className="text-5xl md:text-6xl font-bold mb-6">Built by Proven Tech Talent.</h2>
-
-          <div className="max-w-4xl mx-auto">
-            <p className="text-lg md:text-xl text-zinc-400 leading-relaxed">
-              UniAutoApp is engineered by <span className="text-white font-medium">Biniyam Dereje</span>, a highly-rated freelance front-end developer and marketing specialist based in Addis Ababa. With over 24 successfully completed international projects and consistent 5.0-star ratings across major platforms, the technical execution and user acquisition strategy are in proven hands.
-            </p>
-          </div>
+          <h2 className="text-4xl md:text-5xl font-bold mb-6 text-white tracking-tight">
+            Trusted across borders.
+          </h2>
+          <p className="text-xl text-zinc-400">
+            Rated 5.0/5 on global platforms.
+          </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
           {testimonials.map((testimonial, index) => (
             <motion.a
               href={testimonial.platformLink}
@@ -506,31 +548,23 @@ function Testimonials() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              whileHover={{ scale: 1.02, y: -5 }}
+              whileHover={{ scale: 1.02, y: -5, boxShadow: 'inset 0 0 20px rgba(255,255,255,0.05)' }}
               transition={{ duration: 0.3, delay: index * 0.1 }}
-              className={`p-8 rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.5)] flex flex-col justify-between hover:bg-white/[0.06] transition-all duration-300 ${testimonial.platform === 'Upwork' ? 'hover:border-[#14A800]/50' : 'hover:border-[#1DBF73]/50'}`}
+              className={`p-8 rounded-3xl bg-white/[0.03] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.5)] flex flex-col justify-between transition-all duration-300 ${testimonial.platform === 'Upwork' ? 'hover:border-[#14A800]/50' : 'hover:border-[#1DBF73]/50'}`}
             >
               <div>
                 <div className="flex items-center justify-between mb-8">
                   <div className="flex gap-1">
                     {[...Array(5)].map((_, i) => (
-                      <Star key={i} size={16} className={`text-yellow-500 fill-yellow-500`} />
+                      <Star key={i} size={16} className={`text-[#3B82F6] fill-[#3B82F6]`} />
                     ))}
                   </div>
-                  <span className={`text-xs font-semibold px-3 py-1 rounded-full ${testimonial.platform === 'Upwork' ? 'bg-[#14A800]/20 text-[#14A800] border-[#14A800]/30' : 'bg-[#1DBF73]/20 text-[#1DBF73] border-[#1DBF73]/30'} border`}>
+                  <span className={`text-xs font-semibold px-3 py-1 rounded-full ${testimonial.platform === 'Upwork' ? 'bg-[#14A800]/10 text-[#14A800] border-[#14A800]/20' : 'bg-[#1DBF73]/10 text-[#1DBF73] border-[#1DBF73]/20'} border`}>
                     {testimonial.platform}
                   </span>
                 </div>
 
-                {testimonial.service && (
-                  <div className="mb-4">
-                    <span className="text-xs font-medium px-2 py-1 rounded bg-zinc-800 text-zinc-300">
-                      [{testimonial.service}]
-                    </span>
-                  </div>
-                )}
-
-                <p className="text-lg text-white italic mb-10 leading-relaxed font-medium">"{testimonial.text}"</p>
+                <p className="text-lg text-white mb-10 leading-relaxed font-medium">"{testimonial.text}"</p>
               </div>
 
               <div className="flex items-center gap-4 mt-auto pt-6 border-t border-white/10">
@@ -544,97 +578,74 @@ function Testimonials() {
             </motion.a>
           ))}
         </div>
-
-        <div className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-6">
-          <motion.a
-            href="https://www.upwork.com/freelancers/~01f0830667e3692ae9"
-            target="_blank"
-            rel="noopener noreferrer"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="inline-flex items-center justify-center gap-2 border border-[#14A800] text-[#14A800] px-8 py-4 rounded-full font-semibold text-lg hover:bg-[#14A800]/10 transition-colors w-full sm:w-auto"
-          >
-            View Upwork Profile <ExternalLink size={18} />
-          </motion.a>
-
-          <motion.a
-            href="https://www.fiverr.com/biniyam1221?public_mode=true"
-            target="_blank"
-            rel="noopener noreferrer"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="inline-flex items-center justify-center gap-2 border border-[#1DBF73] text-[#1DBF73] px-8 py-4 rounded-full font-semibold text-lg hover:bg-[#1DBF73]/10 transition-colors w-full sm:w-auto"
-          >
-            View Fiverr Profile <ExternalLink size={18} />
-          </motion.a>
-        </div>
       </div>
     </section>
   );
 }
 
 function Services() {
-  const services = [
-    {
-      icon: <Palette size={32} />,
-      title: "Brand Architecture",
-      description: "Strategy, Identity Systems, & Visuals.",
-      features: ["Brand Strategy", "Visual Identity", "Packaging Design", "Brand Guidelines"]
-    },
-    {
-      icon: <Code size={32} />,
-      title: "Web Engineering",
-      description: "React/Next.js Platforms & SEO Systems.",
-      features: ["Custom Web Apps", "E-commerce", "SEO Optimization", "Performance Tuning"]
-    },
-    {
-      icon: <Globe size={32} />,
-      title: "Media Production",
-      description: "Cinematic Video, Sound Design, & Storytelling.",
-      features: ["Video Production", "Sound Design", "Content Strategy", "Post-Production"]
-    }
-  ];
-
   return (
-    <section id="services" className="py-24 px-6 lg:px-8 bg-zinc-900/30">
-      <div className="max-w-7xl mx-auto">
+    <section id="capabilities" className="py-24 px-6 lg:px-8 relative mb-20">
+      <div className="max-w-6xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           className="mb-16"
         >
-          <h2 className="text-5xl md:text-7xl font-bold mb-6">Services.</h2>
-          <p className="text-xl text-zinc-400 max-w-2xl">
-            End-to-end solutions for brands that refuse to be ordinary.
-          </p>
+          <h2 className="text-4xl md:text-5xl lg:text-7xl font-bold mb-6 tracking-tight">Capabilities.</h2>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {services.map((service, index) => (
-            <motion.div
-              key={service.title}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: index * 0.2 }}
-              className="group p-8 rounded-2xl bg-zinc-800/30 border border-zinc-800 hover:border-zinc-700 transition-all duration-300 hover:bg-zinc-800/50"
-            >
-              <div className="mb-6 text-zinc-400 group-hover:text-white transition-colors">
-                {service.icon}
-              </div>
-              <h3 className="text-2xl font-bold mb-3">{service.title}</h3>
-              <p className="text-zinc-400 mb-6">{service.description}</p>
-              <ul className="space-y-2">
-                {service.features.map((feature) => (
-                  <li key={feature} className="text-sm text-zinc-500 flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 bg-zinc-600 rounded-full" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
+        <div className="grid grid-cols-1 md:grid-cols-3 md:grid-rows-2 gap-6 h-auto md:h-[500px]">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            whileHover={{ boxShadow: 'inset 0 0 40px rgba(59, 130, 246, 0.15)' }}
+            className="group md:col-span-2 md:row-span-2 p-10 rounded-3xl bg-white/[0.02] border border-white/10 hover:border-blue-500/40 transition-all duration-300 backdrop-blur-md flex flex-col justify-end relative overflow-hidden"
+          >
+            <div className="absolute top-0 right-0 p-8 text-blue-500/10 group-hover:text-blue-500/30 transition-colors transform group-hover:scale-110 duration-500">
+              <Code size={200} strokeWidth={1} />
+            </div>
+            <div className="relative z-10">
+              <h3 className="text-3xl font-bold mb-4 text-white">Custom Web Development</h3>
+              <p className="text-xl text-zinc-400 max-w-md leading-relaxed">From Figma to fully functional Next.js/React web applications. Engineered for performance and scale.</p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.1 }}
+            whileHover={{ boxShadow: 'inset 0 0 30px rgba(139, 92, 246, 0.15)' }}
+            className="group p-8 rounded-3xl bg-white/[0.02] border border-white/10 hover:border-purple-500/40 transition-all duration-300 backdrop-blur-md flex flex-col justify-end relative overflow-hidden"
+          >
+            <div className="absolute top-4 right-4 text-purple-500/10 group-hover:text-purple-500/30 transition-colors transform group-hover:scale-110 duration-500">
+              <Globe size={100} strokeWidth={1} />
+            </div>
+            <div className="relative z-10">
+              <h3 className="text-2xl font-bold mb-3 text-white">High-Converting Landing Pages</h3>
+              <p className="text-zinc-400">Pages engineered natively for conversion.</p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.2 }}
+            whileHover={{ boxShadow: 'inset 0 0 30px rgba(236, 72, 153, 0.15)' }}
+            className="group p-8 rounded-3xl bg-white/[0.02] border border-white/10 hover:border-pink-500/40 transition-all duration-300 backdrop-blur-md flex flex-col justify-end relative overflow-hidden"
+          >
+            <div className="absolute top-6 right-6 text-pink-500/10 group-hover:text-pink-500/30 transition-colors transform group-hover:scale-110 duration-500">
+              <Palette size={80} strokeWidth={1} />
+            </div>
+            <div className="relative z-10">
+              <h3 className="text-2xl font-bold mb-3 text-white">UI/UX Branding & Strategy</h3>
+              <p className="text-zinc-400">Visual identity mapping.</p>
+            </div>
+          </motion.div>
         </div>
       </div>
     </section>
@@ -642,55 +653,79 @@ function Services() {
 }
 
 function About() {
-  const credentials = [
-    { icon: <Award size={24} />, text: "BSc Software Engineering" },
-    { icon: <Award size={24} />, text: "BA Accounting & Finance" },
-    { icon: <Award size={24} />, text: "Certified Filmmaker" }
+  const superpowers = [
+    {
+      icon: <Code size={22} />,
+      title: 'Technical Architecture',
+      subtext: 'Expert Next.js & React development for lightning-fast, scalable web apps.',
+      iconColor: 'text-blue-400',
+      iconBg: 'bg-blue-500/10',
+      hoverBorder: 'hover:border-blue-500/40',
+      hoverGlow: 'hover:shadow-[inset_0_0_30px_rgba(59,130,246,0.12)]',
+    },
+    {
+      icon: <TrendingUp size={22} />,
+      title: 'Business & Conversion Strategy',
+      subtext: 'Leveraging financial acumen to build funnels that maximize ROI and drive revenue.',
+      iconColor: 'text-emerald-400',
+      iconBg: 'bg-emerald-500/10',
+      hoverBorder: 'hover:border-emerald-500/40',
+      hoverGlow: 'hover:shadow-[inset_0_0_30px_rgba(34,197,94,0.12)]',
+    },
+    {
+      icon: <Camera size={22} />,
+      title: 'Cinematic Brand Storytelling',
+      subtext: 'Applying film school principles to UI motion, visual hierarchy, and brand narrative.',
+      iconColor: 'text-amber-400',
+      iconBg: 'bg-amber-500/10',
+      hoverBorder: 'hover:border-amber-500/40',
+      hoverGlow: 'hover:shadow-[inset_0_0_30px_rgba(245,158,11,0.12)]',
+    },
   ];
 
   return (
     <section id="about" className="py-24 px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          {/* Left: Narrative */}
           <motion.div
             initial={{ opacity: 0, x: -30 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
           >
-            <h2 className="text-5xl md:text-7xl font-bold mb-8">
+            <h2 className="text-5xl md:text-6xl lg:text-7xl font-bold mb-8 tracking-tight leading-tight">
               The Polymath Advantage.
             </h2>
-            <p className="text-xl text-zinc-400 mb-8 leading-relaxed">
-              Led by <span className="text-white font-semibold">Biniyam Dereje</span>.
-              Bridging the gap between engineering and art. Building digital experiences
-              that don't just function—they inspire, convert, and scale globally.
-            </p>
-            <p className="text-lg text-zinc-500 leading-relaxed">
-              With a unique blend of technical expertise and creative vision, we deliver
-              solutions that marry Silicon Valley innovation with authentic storytelling
-              and business acumen.
+            <p className="text-xl text-zinc-400 leading-relaxed">
+              Led by <span className="text-white font-semibold">Biniyam Dereje</span>. Bridging the gap between hardcore engineering, financial strategy, and cinematic art. We don't just write code—we build digital experiences that inspire, convert, and scale globally.
             </p>
           </motion.div>
 
+          {/* Right: Superpower Cards */}
           <motion.div
             initial={{ opacity: 0, x: 30 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
-            className="space-y-6"
+            className="flex flex-col gap-4"
           >
-            {credentials.map((credential, index) => (
+            {superpowers.map((card, index) => (
               <motion.div
-                key={credential.text}
+                key={card.title}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="flex items-center gap-4 p-6 rounded-xl bg-zinc-800/30 border border-zinc-800"
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                className={`group flex items-start gap-5 p-6 rounded-2xl bg-white/[0.02] backdrop-blur-md border border-white/10 ${card.hoverBorder} ${card.hoverGlow} transition-all duration-300 cursor-default`}
               >
-                <div className="text-zinc-400">{credential.icon}</div>
-                <span className="text-lg font-medium">{credential.text}</span>
+                <div className={`flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-xl ${card.iconBg} ${card.iconColor} transition-all duration-300`}>
+                  {card.icon}
+                </div>
+                <div>
+                  <h3 className="font-semibold text-white text-base mb-1">{card.title}</h3>
+                  <p className="text-sm text-zinc-400 leading-relaxed">{card.subtext}</p>
+                </div>
               </motion.div>
             ))}
           </motion.div>
@@ -701,51 +736,94 @@ function About() {
 }
 
 function Footer() {
+  const [copied, setCopied] = useState(false);
+  const email = 'benjamindereje12@gmail.com';
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(email).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
   return (
-    <footer id="contact" className="py-24 px-6 lg:px-8 border-t border-zinc-800">
-      <div className="max-w-7xl mx-auto">
+    <footer id="contact" className="py-32 px-6 lg:px-8 border-t border-white/[0.06]">
+      <div className="max-w-5xl mx-auto">
+        {/* Massive CTA Headline */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold mb-8">
-            Let's Build Your Legacy.
+          <h2 className="text-6xl sm:text-7xl md:text-8xl lg:text-[6rem] xl:text-[7rem] font-bold mb-14 tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500">
+            Let's Build<br />Your Legacy.
           </h2>
-          <a
-            href="mailto:benjamindereje12@gmail.com"
-            className="text-2xl md:text-3xl text-zinc-400 hover:text-white transition-colors inline-flex items-center gap-2"
-          >
-            <Mail size={32} />
-            benjamindereje12@gmail.com
-          </a>
+
+          {/* Action Row */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            {/* Primary CTA */}
+            <motion.a
+              href="https://cal.com/axiomdigital/30min"
+              target="_blank"
+              rel="noopener noreferrer"
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              className="inline-flex items-center gap-2 bg-white text-black px-8 py-4 rounded-full font-bold text-base hover:bg-zinc-100 transition-all duration-300 shadow-[0_0_30px_rgba(255,255,255,0.15)]">
+              Book a Discovery Call <ExternalLink size={16} />
+            </motion.a>
+
+            {/* Secondary: Click-to-copy email pill */}
+            <motion.button
+              onClick={handleCopy}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className="inline-flex items-center gap-3 px-6 py-4 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all duration-300 backdrop-blur-md text-zinc-300 text-base group"
+            >
+              <span>{email}</span>
+              <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-white/10 group-hover:bg-white/20 transition-colors">
+                {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} className="text-zinc-400" />}
+              </span>
+            </motion.button>
+          </div>
+
+          {copied && (
+            <motion.p
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-4 text-sm text-emerald-400"
+            >
+              Email copied to clipboard!
+            </motion.p>
+          )}
         </motion.div>
 
-        <div className="flex flex-col md:flex-row items-center justify-between gap-8 pt-12 border-t border-zinc-800">
-          <div className="text-2xl font-bold">Apex Digital</div>
+        {/* Footer bottom bar */}
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10 border-t border-white/[0.06]">
+          <div className="text-xl font-bold tracking-tight">Axiom Digital</div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-5">
             <a
               href="https://www.linkedin.com/in/biniyam-dereje-765b7a193/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-zinc-400 hover:text-white transition-colors"
+              className="text-zinc-500 hover:text-white transition-colors"
             >
-              <Linkedin size={24} />
+              <Linkedin size={20} />
             </a>
             <a
               href="https://github.com/biniyaminr"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-zinc-400 hover:text-white transition-colors"
+              className="text-zinc-500 hover:text-white transition-colors"
             >
-              <Github size={24} />
+              <Github size={20} />
             </a>
           </div>
 
-          <div className="text-zinc-500 text-sm">
-            © 2026 Apex Digital. All rights reserved.
+          <div className="text-zinc-600 text-sm">
+            © 2026 Axiom Digital. All rights reserved.
           </div>
         </div>
       </div>
