@@ -269,5 +269,48 @@ export const clients = [
   "Sheko (Ethiopia)",
   "Kesh Kesh (Kenya)",
   "EvaSUE (Ethiopia)",
-  "Mission 180 (Canada)"
+  "Mission 180 (Canada)",
+  "Origin Coffee (Global)",
+  "Bluebird Millcreek (USA)",
+  "Akan Digital (Global)",
+  "Trade Pulse (Global)"
+];
+
+export interface Testimonial {
+  id: number;
+  name: string;
+  location: string;
+  text: string;
+  service?: string;
+  platform: 'Fiverr' | 'Upwork';
+  platformLink: string;
+}
+
+export const testimonials: Testimonial[] = [
+  {
+    id: 1,
+    name: "Client from Nigeria 🇳🇬",
+    location: "Nigeria",
+    text: "It was a great experience working with Biniyam. He did quite a wonderful job!",
+    platform: 'Fiverr',
+    platformLink: 'https://www.fiverr.com/biniyam1221?public_mode=true'
+  },
+  {
+    id: 2,
+    name: "Client from Upwork",
+    location: "Global",
+    text: "Biniyam is a talented Front-end developer and one of the best. His attention to details and ability to translate concepts into a working solution is incredible.",
+    service: "Create a Responsive HTML page",
+    platform: 'Upwork',
+    platformLink: 'https://www.upwork.com/freelancers/~01f0830667e3692ae9'
+  },
+  {
+    id: 3,
+    name: "Client from Upwork",
+    location: "Global",
+    text: "A very professional person, it was very great working with Biniyam & I highly suggest his services as he is very efficant & understanding.",
+    service: "Convert Figma into website",
+    platform: 'Upwork',
+    platformLink: 'https://www.upwork.com/freelancers/~01f0830667e3692ae9'
+  }
 ];

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, useScroll, useTransform, AnimatePresence, MotionValue } from 'framer-motion';
-import { Globe, Code, Palette, Award, Github, Linkedin, Mail, Menu, X, ExternalLink } from 'lucide-react';
-import { projects, clients, Project } from './data';
+import { Globe, Code, Palette, Award, Github, Linkedin, Mail, Menu, X, ExternalLink, Star } from 'lucide-react';
+import { projects, clients, Project, testimonials } from './data';
 import ContactModal from './ContactModal';
 import ProjectDetailModal from './ProjectDetailModal';
 
@@ -44,6 +44,7 @@ function App() {
         filteredProjects={filteredProjects}
         onProjectClick={setSelectedProject}
       />
+      <Testimonials />
       <Services />
       <About />
       <Footer />
@@ -96,7 +97,7 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen, onContactClick }: {
             className="text-2xl font-bold tracking-tighter"
             whileHover={{ scale: 1.05 }}
           >
-            AXIOS LIFE
+            Apex Digital
           </motion.div>
 
           <div className="hidden md:flex items-center gap-8">
@@ -458,6 +459,120 @@ function ProjectCard({
   );
 }
 
+function Testimonials() {
+  return (
+    <section id="testimonials" className="py-24 px-6 lg:px-8 border-t border-zinc-800 relative bg-[#0a0a0a]">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/5 via-transparent to-transparent pointer-events-none" />
+      <div className="max-w-7xl mx-auto relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="mb-16 text-center"
+        >
+          <div className="flex justify-center gap-4 mb-8 flex-wrap">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md shadow-lg">
+              <span className="font-bold text-white leading-none">Top Rated</span>
+              <span className="text-sm text-[#14A800] font-medium ml-1">on Upwork</span>
+            </div>
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md shadow-lg">
+              <span className="font-bold text-white leading-none">5.0</span>
+              <div className="flex items-center gap-0.5">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} size={14} className="text-[#F59E0B] fill-[#F59E0B]" />
+                ))}
+              </div>
+              <span className="text-sm text-[#1DBF73] font-medium ml-1">on Fiverr</span>
+            </div>
+          </div>
+
+          <h2 className="text-5xl md:text-6xl font-bold mb-6">Built by Proven Tech Talent.</h2>
+
+          <div className="max-w-4xl mx-auto">
+            <p className="text-lg md:text-xl text-zinc-400 leading-relaxed">
+              UniAutoApp is engineered by <span className="text-white font-medium">Biniyam Dereje</span>, a highly-rated freelance front-end developer and marketing specialist based in Addis Ababa. With over 24 successfully completed international projects and consistent 5.0-star ratings across major platforms, the technical execution and user acquisition strategy are in proven hands.
+            </p>
+          </div>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-7xl mx-auto">
+          {testimonials.map((testimonial, index) => (
+            <motion.a
+              href={testimonial.platformLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              key={testimonial.id}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              whileHover={{ scale: 1.02, y: -5 }}
+              transition={{ duration: 0.3, delay: index * 0.1 }}
+              className={`p-8 rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.5)] flex flex-col justify-between hover:bg-white/[0.06] transition-all duration-300 ${testimonial.platform === 'Upwork' ? 'hover:border-[#14A800]/50' : 'hover:border-[#1DBF73]/50'}`}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-8">
+                  <div className="flex gap-1">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} size={16} className={`text-yellow-500 fill-yellow-500`} />
+                    ))}
+                  </div>
+                  <span className={`text-xs font-semibold px-3 py-1 rounded-full ${testimonial.platform === 'Upwork' ? 'bg-[#14A800]/20 text-[#14A800] border-[#14A800]/30' : 'bg-[#1DBF73]/20 text-[#1DBF73] border-[#1DBF73]/30'} border`}>
+                    {testimonial.platform}
+                  </span>
+                </div>
+
+                {testimonial.service && (
+                  <div className="mb-4">
+                    <span className="text-xs font-medium px-2 py-1 rounded bg-zinc-800 text-zinc-300">
+                      [{testimonial.service}]
+                    </span>
+                  </div>
+                )}
+
+                <p className="text-lg text-white italic mb-10 leading-relaxed font-medium">"{testimonial.text}"</p>
+              </div>
+
+              <div className="flex items-center gap-4 mt-auto pt-6 border-t border-white/10">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-lg uppercase shadow-lg ${testimonial.platform === 'Upwork' ? 'bg-[#14A800]' : 'bg-[#1DBF73]'}`}>
+                  {testimonial.name.charAt(0)}
+                </div>
+                <div>
+                  <h4 className="font-bold text-white text-sm tracking-wide">{testimonial.name}</h4>
+                </div>
+              </div>
+            </motion.a>
+          ))}
+        </div>
+
+        <div className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-6">
+          <motion.a
+            href="https://www.upwork.com/freelancers/~01f0830667e3692ae9"
+            target="_blank"
+            rel="noopener noreferrer"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="inline-flex items-center justify-center gap-2 border border-[#14A800] text-[#14A800] px-8 py-4 rounded-full font-semibold text-lg hover:bg-[#14A800]/10 transition-colors w-full sm:w-auto"
+          >
+            View Upwork Profile <ExternalLink size={18} />
+          </motion.a>
+
+          <motion.a
+            href="https://www.fiverr.com/biniyam1221?public_mode=true"
+            target="_blank"
+            rel="noopener noreferrer"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="inline-flex items-center justify-center gap-2 border border-[#1DBF73] text-[#1DBF73] px-8 py-4 rounded-full font-semibold text-lg hover:bg-[#1DBF73]/10 transition-colors w-full sm:w-auto"
+          >
+            View Fiverr Profile <ExternalLink size={18} />
+          </motion.a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Services() {
   const services = [
     {
@@ -608,7 +723,7 @@ function Footer() {
         </motion.div>
 
         <div className="flex flex-col md:flex-row items-center justify-between gap-8 pt-12 border-t border-zinc-800">
-          <div className="text-2xl font-bold">AXIOS LIFE</div>
+          <div className="text-2xl font-bold">Apex Digital</div>
 
           <div className="flex items-center gap-6">
             <a
@@ -630,7 +745,7 @@ function Footer() {
           </div>
 
           <div className="text-zinc-500 text-sm">
-            © 2026 Axios Life. All rights reserved.
+            © 2026 Apex Digital. All rights reserved.
           </div>
         </div>
       </div>
