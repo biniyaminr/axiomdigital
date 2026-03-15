@@ -338,7 +338,7 @@ function Portfolio({
                 onClick={() => setSelectedFilter(filter)}
                 className={`px-6 py-2.5 rounded-full font-medium transition-all ${selectedFilter === filter
                   ? 'bg-white text-black'
-                  : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                  : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700 border border-white/5'
                   }`}
               >
                 {filter}
@@ -347,7 +347,7 @@ function Portfolio({
           </div>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-auto">
           {filteredProjects.map((project, index) => (
             <ProjectCard
               key={project.id}
@@ -373,8 +373,10 @@ function ProjectCard({
 }) {
   const [isHovered, setIsHovered] = useState(false);
 
+  // First card and every 5th card spans 2 columns for a featured look
+  const isFeatured = index === 0 || index % 5 === 0;
+
   const handleCardClick = (e: React.MouseEvent) => {
-    // Only open modal if clicking outside the control bar area
     const target = e.target as HTMLElement;
     if (!target.closest('.control-bar')) {
       onProjectClick(project);
@@ -387,118 +389,110 @@ function ProjectCard({
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.6, delay: index * 0.1 }}
+      transition={{ duration: 0.6, delay: Math.min(index * 0.07, 0.4) }}
       onClick={handleCardClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`group relative overflow-hidden rounded-2xl cursor-pointer ${index % 5 === 0 ? 'md:col-span-2 md:row-span-2' : ''
-        }`}
+      className={`group relative overflow-hidden rounded-3xl cursor-pointer min-h-[380px] ${
+        isFeatured ? 'md:col-span-2 row-span-1' : ''
+      }`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-zinc-900">
+      {/* --- Image Layer (absolute background) --- */}
+      <div className="absolute inset-0 bg-zinc-900">
         {project.title.includes('Simama') || project.image.toLowerCase().includes('logo') ? (
-          <div className="w-full h-full flex items-center justify-center">
+          <div className="w-full h-full flex items-center justify-center bg-zinc-900">
             <img
               src={project.image}
               alt={project.title}
-              className="h-[80%] w-auto object-contain transition-transform duration-700 group-hover:scale-110"
+              className="h-[70%] w-auto object-contain transition-transform duration-700 group-hover:scale-105 opacity-90"
             />
           </div>
         ) : (
           <img
             src={project.image}
             alt={project.title}
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
           />
         )}
+      </div>
 
-        {/* Live System Badge */}
-        {project.liveLink && (
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-sm border border-zinc-700/50">
-            <div className="relative">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-              <div className="absolute inset-0 w-2 h-2 bg-green-500 rounded-full animate-ping opacity-75" />
-            </div>
-            <span className="text-xs font-medium text-white">Live System</span>
-          </div>
-        )}
+      {/* --- Gradient Mask (crucial for text legibility) --- */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/10 transition-opacity duration-300" />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300" />
+      {/* --- Content Wrapper: top badges + bottom text --- */}
+      <div className="relative z-10 flex flex-col justify-between h-full p-6 min-h-[380px]">
 
-        {/* Frosted Glass Control Bar */}
-        <AnimatePresence>
-          {project.liveLink && isHovered && (
-            <motion.div
-              initial={{ y: '100%', opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: '100%', opacity: 0 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-              className="control-bar absolute bottom-0 left-0 right-0 z-20"
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => e.stopPropagation()}
-              onMouseUp={(e) => e.stopPropagation()}
-            >
-              <div className="bg-black/40 backdrop-blur-md border-t border-white/10 p-4">
-                <div className="flex items-center justify-center gap-4">
-                  {project.liveLink && (
-                    <motion.a
-                      href={project.liveLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={(e) => e.stopPropagation()}
-                      className="relative group/btn p-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition-all duration-200"
-                      title="Launch Site"
-                    >
-                      <ExternalLink size={20} className="text-white" />
-                      <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-1 text-xs bg-black/80 text-white rounded opacity-0 group-hover/btn:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                        Launch Site
-                      </span>
-                    </motion.a>
-                  )}
-                  {project.githubLink && (
-                    <motion.a
-                      href={project.githubLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={(e) => e.stopPropagation()}
-                      className="relative group/btn p-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition-all duration-200"
-                      title="View Source"
-                    >
-                      <Github size={20} className="text-white" />
-                      <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-1 text-xs bg-black/80 text-white rounded opacity-0 group-hover/btn:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                        View Source
-                      </span>
-                    </motion.a>
-                  )}
-                </div>
-              </div>
-            </motion.div>
+        {/* Top Area: Badges */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="bg-white/10 backdrop-blur-md text-white border border-white/20 px-3 py-1 text-xs rounded-full font-medium">
+            {project.category}
+          </span>
+          <span className="bg-white/10 backdrop-blur-md text-white border border-white/20 px-3 py-1 text-xs rounded-full font-medium flex items-center gap-1">
+            <Globe size={10} /> {project.location}
+          </span>
+          {project.liveLink && project.liveLink !== '#' && (
+            <span className="flex items-center gap-1.5 bg-emerald-500/20 backdrop-blur-md text-emerald-300 border border-emerald-500/30 px-3 py-1 text-xs rounded-full font-medium">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
+              </span>
+              Live
+            </span>
           )}
-        </AnimatePresence>
+        </div>
 
-        <div className="absolute inset-0 p-6 flex flex-col justify-end">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300"
-          >
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-xs px-3 py-1 rounded-full bg-zinc-800/80 text-zinc-300">
-                {project.category}
-              </span>
-              <span className="text-xs text-zinc-400 flex items-center gap-1">
-                <Globe size={12} />
-                {project.location}
-              </span>
-            </div>
-            <h3 className="text-2xl font-bold mb-2">{project.title}</h3>
-            <p className="text-sm text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        {/* Bottom Area: Title + Description + Actions */}
+        <div>
+          <div className="mb-4">
+            <h3 className="text-xl md:text-2xl font-bold text-white mb-2 leading-tight group-hover:text-zinc-100 transition-colors">
+              {project.title}
+            </h3>
+            <p className="text-sm text-zinc-400 leading-relaxed line-clamp-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
               {project.description}
             </p>
-          </motion.div>
+          </div>
+
+          {/* Frosted Glass Control Bar — slides up on hover */}
+          <AnimatePresence>
+            {isHovered && (project.liveLink || project.githubLink) && (
+              <motion.div
+                initial={{ y: 8, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 8, opacity: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="control-bar flex items-center gap-3 mt-2"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {project.liveLink && project.liveLink !== '#' && (
+                  <motion.a
+                    href={project.liveLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-medium backdrop-blur-md transition-all"
+                  >
+                    <ExternalLink size={12} /> Launch Site
+                  </motion.a>
+                )}
+                {project.githubLink && (
+                  <motion.a
+                    href={project.githubLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-medium backdrop-blur-md transition-all"
+                  >
+                    <Github size={12} /> Source
+                  </motion.a>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </motion.div>
