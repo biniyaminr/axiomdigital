@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
-import { Globe, Code, Palette, Award, Github, Linkedin, Mail, Menu, X, ZoomIn, ExternalLink } from 'lucide-react';
+import { motion, useScroll, useTransform, AnimatePresence, MotionValue } from 'framer-motion';
+import { Globe, Code, Palette, Award, Github, Linkedin, Mail, Menu, X, ExternalLink } from 'lucide-react';
 import { projects, clients, Project } from './data';
+import ContactModal from './ContactModal';
+import ProjectDetailModal from './ProjectDetailModal';
 
 function App() {
   const [selectedFilter, setSelectedFilter] = useState('All');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
   const { scrollYProgress } = useScroll();
@@ -16,7 +19,7 @@ function App() {
     : projects.filter(p => p.category === selectedFilter);
 
   useEffect(() => {
-    if (selectedProject || zoomedImage) {
+    if (selectedProject || zoomedImage || contactModalOpen) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
@@ -24,12 +27,16 @@ function App() {
     return () => {
       document.body.style.overflow = 'unset';
     };
-  }, [selectedProject, zoomedImage]);
+  }, [selectedProject, zoomedImage, contactModalOpen]);
 
   return (
     <div className="bg-[#0a0a0a] text-white overflow-x-hidden">
-      <Navbar mobileMenuOpen={mobileMenuOpen} setMobileMenuOpen={setMobileMenuOpen} />
-      <Hero opacity={opacity} />
+      <Navbar
+        mobileMenuOpen={mobileMenuOpen}
+        setMobileMenuOpen={setMobileMenuOpen}
+        onContactClick={() => setContactModalOpen(true)}
+      />
+      <Hero opacity={opacity} onContactClick={() => setContactModalOpen(true)} />
       <TrustedByMarquee />
       <Portfolio
         selectedFilter={selectedFilter}
@@ -40,7 +47,13 @@ function App() {
       <Services />
       <About />
       <Footer />
-      <ProjectModal
+
+      <ContactModal
+        isOpen={contactModalOpen}
+        onClose={() => setContactModalOpen(false)}
+      />
+
+      <ProjectDetailModal
         project={selectedProject}
         onClose={() => setSelectedProject(null)}
         onImageZoom={setZoomedImage}
@@ -53,9 +66,10 @@ function App() {
   );
 }
 
-function Navbar({ mobileMenuOpen, setMobileMenuOpen }: {
+function Navbar({ mobileMenuOpen, setMobileMenuOpen, onContactClick }: {
   mobileMenuOpen: boolean;
-  setMobileMenuOpen: (open: boolean) => void
+  setMobileMenuOpen: (open: boolean) => void;
+  onContactClick: () => void;
 }) {
   const [scrolled, setScrolled] = useState(false);
 
@@ -73,9 +87,8 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen }: {
     <motion.nav
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-        scrolled ? 'bg-[#0a0a0a]/95 backdrop-blur-md border-b border-zinc-800' : 'bg-transparent'
-      }`}
+      className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-[#0a0a0a]/95 backdrop-blur-md border-b border-zinc-800' : 'bg-transparent'
+        }`}
     >
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
@@ -99,6 +112,7 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen }: {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
+              onClick={onContactClick}
               className="bg-white text-black px-6 py-2.5 rounded-full font-medium text-sm hover:bg-zinc-200 transition-colors"
             >
               Start a Project
@@ -132,7 +146,13 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen }: {
                 {link}
               </a>
             ))}
-            <button className="w-full bg-white text-black px-6 py-3 rounded-full font-medium">
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onContactClick();
+              }}
+              className="w-full bg-white text-black px-6 py-3 rounded-full font-medium"
+            >
               Start a Project
             </button>
           </div>
@@ -142,7 +162,7 @@ function Navbar({ mobileMenuOpen, setMobileMenuOpen }: {
   );
 }
 
-function Hero({ opacity }: { opacity: any }) {
+function Hero({ opacity, onContactClick }: { opacity: MotionValue<number>; onContactClick: () => void }) {
   return (
     <section className="relative min-h-screen flex items-center justify-center pt-20 px-6">
       <div className="absolute inset-0 bg-gradient-to-br from-zinc-900/50 via-[#0a0a0a] to-[#0a0a0a]" />
@@ -194,12 +214,14 @@ function Hero({ opacity }: { opacity: any }) {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             className="bg-white text-black px-8 py-4 rounded-full font-semibold text-lg hover:bg-zinc-200 transition-colors"
+            onClick={() => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })}
           >
             View Our Work
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            onClick={onContactClick}
             className="border border-zinc-700 text-white px-8 py-4 rounded-full font-semibold text-lg hover:bg-zinc-900 transition-colors"
           >
             Get in Touch
@@ -245,7 +267,7 @@ function Portfolio({
 }: {
   selectedFilter: string;
   setSelectedFilter: (filter: string) => void;
-  filteredProjects: any[];
+  filteredProjects: Project[];
   onProjectClick: (project: Project) => void;
 }) {
   const filters = ['All', 'Coffee', 'Tech', 'Media'];
@@ -267,11 +289,10 @@ function Portfolio({
               <button
                 key={filter}
                 onClick={() => setSelectedFilter(filter)}
-                className={`px-6 py-2.5 rounded-full font-medium transition-all ${
-                  selectedFilter === filter
-                    ? 'bg-white text-black'
-                    : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
-                }`}
+                className={`px-6 py-2.5 rounded-full font-medium transition-all ${selectedFilter === filter
+                  ? 'bg-white text-black'
+                  : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                  }`}
               >
                 {filter}
               </button>
@@ -315,6 +336,7 @@ function ProjectCard({
 
   return (
     <motion.div
+      layoutId={`project-${project.id}`}
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
@@ -322,116 +344,115 @@ function ProjectCard({
       onClick={handleCardClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`group relative overflow-hidden rounded-2xl cursor-pointer ${
-        index % 5 === 0 ? 'md:col-span-2 md:row-span-2' : ''
-      }`}
+      className={`group relative overflow-hidden rounded-2xl cursor-pointer ${index % 5 === 0 ? 'md:col-span-2 md:row-span-2' : ''
+        }`}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-zinc-900">
-                {project.title.includes('Simama') || project.image.toLowerCase().includes('logo') ? (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <img
-                      src={project.image}
-                      alt={project.title}
-                      className="h-[80%] w-auto object-contain transition-transform duration-700 group-hover:scale-110"
-                    />
-                  </div>
-                ) : (
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                )}
-                
-                {/* Live System Badge */}
-                {project.liveLink && (
-                  <div className="absolute top-3 right-3 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-sm border border-zinc-700/50">
-                    <div className="relative">
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                      <div className="absolute inset-0 w-2 h-2 bg-green-500 rounded-full animate-ping opacity-75" />
-                    </div>
-                    <span className="text-xs font-medium text-white">Live System</span>
-                  </div>
-                )}
+        {project.title.includes('Simama') || project.image.toLowerCase().includes('logo') ? (
+          <div className="w-full h-full flex items-center justify-center">
+            <img
+              src={project.image}
+              alt={project.title}
+              className="h-[80%] w-auto object-contain transition-transform duration-700 group-hover:scale-110"
+            />
+          </div>
+        ) : (
+          <img
+            src={project.image}
+            alt={project.title}
+            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+          />
+        )}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300" />
-                
-                {/* Frosted Glass Control Bar */}
-                <AnimatePresence>
-                  {project.liveLink && isHovered && (
-                    <motion.div
-                      initial={{ y: '100%', opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      exit={{ y: '100%', opacity: 0 }}
-                      transition={{ duration: 0.3, ease: 'easeOut' }}
-                      className="control-bar absolute bottom-0 left-0 right-0 z-20"
-                      onMouseDown={(e) => e.stopPropagation()}
+        {/* Live System Badge */}
+        {project.liveLink && (
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-sm border border-zinc-700/50">
+            <div className="relative">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+              <div className="absolute inset-0 w-2 h-2 bg-green-500 rounded-full animate-ping opacity-75" />
+            </div>
+            <span className="text-xs font-medium text-white">Live System</span>
+          </div>
+        )}
+
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300" />
+
+        {/* Frosted Glass Control Bar */}
+        <AnimatePresence>
+          {project.liveLink && isHovered && (
+            <motion.div
+              initial={{ y: '100%', opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '100%', opacity: 0 }}
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+              className="control-bar absolute bottom-0 left-0 right-0 z-20"
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              onMouseUp={(e) => e.stopPropagation()}
+            >
+              <div className="bg-black/40 backdrop-blur-md border-t border-white/10 p-4">
+                <div className="flex items-center justify-center gap-4">
+                  {project.liveLink && (
+                    <motion.a
+                      href={project.liveLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.95 }}
                       onClick={(e) => e.stopPropagation()}
-                      onMouseUp={(e) => e.stopPropagation()}
+                      className="relative group/btn p-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition-all duration-200"
+                      title="Launch Site"
                     >
-                      <div className="bg-black/40 backdrop-blur-md border-t border-white/10 p-4">
-                        <div className="flex items-center justify-center gap-4">
-                          {project.liveLink && (
-                            <motion.a
-                              href={project.liveLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              whileHover={{ scale: 1.1 }}
-                              whileTap={{ scale: 0.95 }}
-                              onClick={(e) => e.stopPropagation()}
-                              className="relative group/btn p-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition-all duration-200"
-                              title="Launch Site"
-                            >
-                              <ExternalLink size={20} className="text-white" />
-                              <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-1 text-xs bg-black/80 text-white rounded opacity-0 group-hover/btn:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                                Launch Site
-                              </span>
-                            </motion.a>
-                          )}
-                          {project.githubLink && (
-                            <motion.a
-                              href={project.githubLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              whileHover={{ scale: 1.1 }}
-                              whileTap={{ scale: 0.95 }}
-                              onClick={(e) => e.stopPropagation()}
-                              className="relative group/btn p-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition-all duration-200"
-                              title="View Source"
-                            >
-                              <Github size={20} className="text-white" />
-                              <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-1 text-xs bg-black/80 text-white rounded opacity-0 group-hover/btn:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                                View Source
-                              </span>
-                            </motion.a>
-                          )}
-                        </div>
-                      </div>
-                    </motion.div>
+                      <ExternalLink size={20} className="text-white" />
+                      <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-1 text-xs bg-black/80 text-white rounded opacity-0 group-hover/btn:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                        Launch Site
+                      </span>
+                    </motion.a>
                   )}
-                </AnimatePresence>
-
-                <div className="absolute inset-0 p-6 flex flex-col justify-end">
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300"
-                  >
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-xs px-3 py-1 rounded-full bg-zinc-800/80 text-zinc-300">
-                        {project.category}
+                  {project.githubLink && (
+                    <motion.a
+                      href={project.githubLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={(e) => e.stopPropagation()}
+                      className="relative group/btn p-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition-all duration-200"
+                      title="View Source"
+                    >
+                      <Github size={20} className="text-white" />
+                      <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-1 text-xs bg-black/80 text-white rounded opacity-0 group-hover/btn:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                        View Source
                       </span>
-                      <span className="text-xs text-zinc-400 flex items-center gap-1">
-                        <Globe size={12} />
-                        {project.location}
-                      </span>
-                    </div>
-                    <h3 className="text-2xl font-bold mb-2">{project.title}</h3>
-                    <p className="text-sm text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      {project.description}
-                    </p>
-                  </motion.div>
+                    </motion.a>
+                  )}
                 </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="absolute inset-0 p-6 flex flex-col justify-end">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300"
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-xs px-3 py-1 rounded-full bg-zinc-800/80 text-zinc-300">
+                {project.category}
+              </span>
+              <span className="text-xs text-zinc-400 flex items-center gap-1">
+                <Globe size={12} />
+                {project.location}
+              </span>
+            </div>
+            <h3 className="text-2xl font-bold mb-2">{project.title}</h3>
+            <p className="text-sm text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              {project.description}
+            </p>
+          </motion.div>
+        </div>
       </div>
     </motion.div>
   );
@@ -617,123 +638,7 @@ function Footer() {
   );
 }
 
-function ProjectModal({
-  project,
-  onClose,
-  onImageZoom
-}: {
-  project: Project | null;
-  onClose: () => void;
-  onImageZoom: (imageUrl: string) => void;
-}) {
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    if (project) {
-      window.addEventListener('keydown', handleEscape);
-      return () => window.removeEventListener('keydown', handleEscape);
-    }
-  }, [project, onClose]);
 
-  if (!project) return null;
-
-  // Gallery labels for Simama project (5 images)
-  const getGalleryLabel = (index: number, projectTitle: string) => {
-    if (projectTitle === 'Simama Kaffe') {
-      const labels = ['Logistics (Truck)', 'Coffee Branding', 'Coffee Packaging', 'Ministry Business Card', 'Ministry Logo'];
-      return labels[index] || `Image ${index + 1}`;
-    }
-    return `Image ${index + 1}`;
-  };
-
-  return (
-    <AnimatePresence>
-      {project && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50"
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="fixed inset-4 md:inset-8 lg:inset-16 z-50 overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-6 md:p-8 lg:p-12 max-w-6xl mx-auto">
-              <div className="flex items-start justify-between mb-8">
-                <div>
-                  <div className="flex items-center gap-3 mb-4">
-                    <span className="px-4 py-1.5 rounded-full bg-zinc-800 text-zinc-300 text-sm">
-                      {project.category}
-                    </span>
-                    <span className="text-zinc-400 flex items-center gap-1 text-sm">
-                      <Globe size={14} />
-                      {project.location}
-                    </span>
-                  </div>
-                  <h2 className="text-4xl md:text-5xl font-bold mb-4">{project.title}</h2>
-                  <p className="text-lg text-zinc-400 max-w-3xl">{project.description}</p>
-                </div>
-                <button
-                  onClick={onClose}
-                  className="p-2 hover:bg-zinc-800 rounded-full transition-colors ml-4"
-                >
-                  <X size={24} />
-                </button>
-              </div>
-
-              {project.gallery && project.gallery.length > 0 && (
-                <div className="mt-12">
-                  <h3 className="text-2xl font-bold mb-6">Project Gallery</h3>
-                  <div className="columns-1 md:columns-2 lg:columns-3 gap-6">
-                    {project.gallery.map((imagePath, index) => (
-                      <motion.div
-                        key={index}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: index * 0.1 }}
-                        className="group relative overflow-hidden rounded-xl bg-zinc-900 cursor-pointer mb-6 break-inside-avoid"
-                        onClick={() => onImageZoom(imagePath)}
-                      >
-                        <div className="relative overflow-hidden">
-                          <img
-                            src={imagePath}
-                            alt={`${project.title} - ${getGalleryLabel(index, project.title)}`}
-                            className="w-full h-auto object-contain transition-transform duration-500 group-hover:scale-105"
-                            loading="lazy"
-                          />
-                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300" />
-                          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            <div className="bg-white/10 backdrop-blur-sm rounded-full p-3">
-                              <ZoomIn size={24} className="text-white" />
-                            </div>
-                          </div>
-                        </div>
-                        <div className="p-4">
-                          <p className="text-sm font-medium text-zinc-300">
-                            {getGalleryLabel(index, project.title)}
-                          </p>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
-  );
-}
 
 function ImageZoomModal({
   imageUrl,

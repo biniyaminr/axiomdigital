@@ -13,48 +13,56 @@ export interface Project {
 export const projects: Project[] = [
   {
     id: 1,
-    title: "Simama Kaffe",
-    category: "Logistic",
-    location: "Norway",
-    image: '/images/simamaproject/simamakaffe.png',
-    description: "Brand identity and packaging for an international distributor.",
+    title: "UniAutoApp (SaaS Marketing & Growth)",
+    category: "SaaS",
+    location: "Global",
+    image: '/images/universityapp/automateyouruniversity.png',
+    description: "A high-conversion SaaS platform designed to automate international university and scholarship applications. Built with a focus on growth marketing, featuring an optimized acquisition funnel and AI-driven application tools.",
     gallery: [
-      '/images/simama-truck.jpg',
-      '/images/simamaproject/simamakaffe.png',
-      '/images/simamaproject/simamakaffe(1).png',
-      '/images/simamaproject/simamaministrybusnesscard.png',
-      // '/images/simamaproject/simamaministrylogo.png'
-    ]
+      '/images/universityapp/automateyouruniv1.png',
+      '/images/universityapp/automateyouruniv2.png',
+      '/images/universityapp/automateyouruniv3.png',
+      '/images/universityapp/automateyouruniv4.png',
+      '/images/universityapp/automateyouruniv5.png',
+      '/images/universityapp/automateyouruniversity.png',
+
+    ],
+    liveLink: 'https://university-automation-app.vercel.app/'
   },
   {
     id: 2,
-    title: "Agape Roof Cleaning",
-    category: "Tech",
-    location: "USA",
-    image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&q=80",
-    description: "Full-stack web development for a US service business.",
-    liveLink: 'https://agape-roof-cleaning.netlify.app/',
-    githubLink: 'https://github.com/biniyaminr/Agape_roof_cleaning.git'
+    title: "Blockchain Bible App",
+    category: "Web3",
+    location: "Global",
+    image: '/images/AmharicBible/bible1.png',
+    description: "A modern, Web3-integrated mobile application exploring biblical texts through blockchain technology.",
+    gallery: [
+      'images/AmharicBible/bible1.png',
+      '/images/AmharicBible/bible2.png',
+      '/images/AmharicBible/bible3.png',
+      '/images/AmharicBible/bible4.png',
+      '/images/AmharicBible/bible5.png',
+      '/images/AmharicBible/bible6.png',
+    ],
+    githubLink: 'https://github.com/biniyaminr/axios_bible.git'
   },
   {
     id: 3,
-    title: "Kesh Kesh Coffee",
-    category: "Coffee",
-    location: "Kenya",
-    image: "https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=800&q=80",
-    description: "Visual assets celebrating the origin of coffee."
+    title: "Suq (International E-Commerce)",
+    category: "E-Commerce",
+    location: "Global",
+    image: '/images/Suq/suq.png',
+    description: "[Currently In Development] A large-scale, international e-commerce marketplace built for high performance, seamless user experience, and scalability.",
+    gallery: [
+      '/images/Suq/suq1.png',
+      '/images/Suq/suq2.png',
+      '/images/Suq/suq.png',
+      '/images/Suq/suq4.png',
+    ],
+    liveLink: '#'
   },
   {
-    id: 4,
-    title: "Melorina Book",
-    category: "Media",
-    location: "Ethiopia",
-    image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=800&q=80",
-    description: "The official digital platform for the acclaimed Ethiopian psychological novel \"Melorina\". A web experience exploring historical narratives and the human struggle for immortality through ancient wisdom.",
-    liveLink: 'https://melorinabook.com/'
-  },
-  {
-    id: 5, // Make sure this ID number is unique (in order)
+    id: 5,
     title: "Halada",
     category: "Growth",
     location: "Ethiopia",
@@ -73,7 +81,7 @@ export const projects: Project[] = [
     title: "True Praise Sound",
     category: "Media",
     location: "Ethiopia",
-    image:'/images/truepraise/1.png',
+    image: '/images/truepraise/1.png',
     description: "Audio visual identity for a production studio.",
     gallery: [
       '/images/truepraise/1.png',
@@ -109,6 +117,138 @@ export const projects: Project[] = [
       // '/images/simamaproject/simamaministrylogo.png'
     ]
   },
+  {
+    id: 9,
+    title: "Agape Roof Cleaning",
+    category: "Tech",
+    location: "USA",
+    image: "/images/Agape/agape1.png",
+    description: "Professional roofing services website.",
+    liveLink: 'https://agape-roof-cleaning.netlify.app/',
+    githubLink: 'https://github.com/biniyaminr/Agape_roof_cleaning.git',
+    gallery: [
+      '/images/Agape/agape1.png',
+      '/images/Agape/agape2.png',
+      '/images/Agape/agape3.png',
+      '/images/Agape/agape4.png',
+      '/images/Agape/agape5.png'
+    ]
+  },
+  {
+    id: 10,
+    title: "Sheko Coffee",
+    category: "Coffee",
+    location: "Global",
+    image: "/images/shekoCoffe/sheko1.png",
+    description: "Premium coffee brand showcase.",
+    liveLink: 'https://www.shekocoffee.com/',
+    gallery: [
+      '/images/shekoCoffe/sheko1.png',
+      '/images/shekoCoffe/sheko2.png',
+      '/images/shekoCoffe/sheko3.png',
+      '/images/shekoCoffe/sheko4.png',
+      '/images/shekoCoffe/sheko5.png'
+    ]
+  },
+  {
+    id: 11,
+    title: "Mission 180",
+    category: "Media",
+    location: "Global",
+    image: "/images/mission180/mission1.png",
+    description: "Media and storytelling platform.",
+    liveLink: 'https://mission180.netlify.app/',
+    gallery: [
+      '/images/mission180/mission1.png',
+      '/images/mission180/mission2.png',
+      '/images/mission180/mission3.png',
+      '/images/mission180/mission4.png',
+      '/images/mission180/mission5.png'
+    ]
+  },
+  {
+    id: 12,
+    title: "Akan Digital",
+    category: "Tech",
+    location: "Global",
+    image: "/images/akanDigital/akand1.png",
+    description: "Digital agency portfolio.",
+    liveLink: 'https://akandigital.netlify.app/',
+    gallery: [
+      '/images/akanDigital/akand1.png',
+      '/images/akanDigital/akand2.png',
+      '/images/akanDigital/akand3.png',
+      '/images/akanDigital/akand4.png',
+      '/images/akanDigital/akand5.png'
+    ]
+  },
+  {
+    id: 13,
+    title: "Bluebird Millcreek",
+    category: "Tech",
+    location: "USA",
+    image: "/images/bluebird/blueb1.png",
+    description: "Local business website.",
+    liveLink: 'https://bluebird-millcreek.netlify.app/',
+    gallery: [
+      '/images/bluebird/blueb1.png',
+      '/images/bluebird/blueb2.png',
+      '/images/bluebird/blueb3.png',
+      '/images/bluebird/blueb5.png'
+    ]
+  },
+  {
+    id: 15,
+    title: "Trade Pulse",
+    category: "Finance",
+    location: "Global",
+    image: '/images/traderplus/tradeplusscreen.png',
+    description: "A high-performance trading dashboard integrating MetaAPI to handle complex market data and execution metrics. Tech Stack: Next.js, TypeScript, MetaAPI",
+    gallery: [
+      '/images/traderplus/tradeplusscreen.png',
+      '/images/traderplus/tradeplusscreen2.png',
+      '/images/traderplus/tradeplusscreen3.png',
+      '/images/traderplus/tradeplusscreen4.png',
+      '/images/traderplus/tradeplusscreen5.png'
+    ],
+    liveLink: 'https://trade-plulse.vercel.app'
+  },
+  {
+    id: 16,
+    title: "Origin Coffee",
+    category: "E-Commerce",
+    location: "Global",
+    image: '/images/OriginCoffee/orgin1.png',
+    description: "A modern, visually engaging web experience built for a coffee brand, featuring streamlined inquiry payloads and smooth user flows. Tech Stack: React, Next.js, Tailwind CSS",
+    gallery: [
+      '/images/OriginCoffee/orgin1.png',
+      '/images/OriginCoffee/origin2.png',
+      '/images/OriginCoffee/origin3.png',
+      '/images/OriginCoffee/origin4.png',
+      '/images/OriginCoffee/origin5.png',
+      '/images/OriginCoffee/origin6.png',
+      '/images/OriginCoffee/origin7.png',
+      '/images/OriginCoffee/origin8.png'
+    ],
+    liveLink: 'https://origin-coffee-pi.vercel.app'
+  },
+  {
+    id: 17,
+    title: "Mobile World Design Prototype",
+    category: "UI/UX",
+    location: "Global",
+    image: '/images/miracle/miracle1.png',
+    description: "A comprehensive, high-fidelity UI/UX prototype mapping out the user journey and interface design for a mobile ecosystem. Tech Stack: Figma, UI/UX Design, Prototyping",
+    gallery: [
+      '/images/miracle/miracle1.png',
+      '/images/miracle/miracle2.png',
+      '/images/miracle/miracle3.png',
+      '/images/miracle/miracle4.png',
+      '/images/miracle/miracle5.png'
+    ],
+    liveLink: 'https://mobile-app-development-website-b6y94tppi-biniyaminrs-projects.vercel.app'
+
+  }
 ];
 
 export const clients = [
@@ -116,6 +256,6 @@ export const clients = [
   "Agape (USA)",
   "Sheko (Ethiopia)",
   "Kesh Kesh (Kenya)",
-  "EvaSUE",
-  "Mission 180"
+  "EvaSUE (Ethiopia)",
+  "Mission 180 (Canada)"
 ];
