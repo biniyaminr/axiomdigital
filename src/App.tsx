@@ -1,304 +1,340 @@
-import { useState, useEffect } from 'react';
-import { motion, useScroll, useTransform, AnimatePresence, MotionValue } from 'framer-motion';
-import { Globe, Code, Palette, Github, Linkedin, Menu, X, ExternalLink, Star, TrendingUp, Camera, Copy, Check } from 'lucide-react';
-import { projects, clients, Project, testimonials } from './data';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Hls from 'hls.js';
+import { projects, testimonials, clients, Project } from './data';
 import ContactModal from './ContactModal';
 import ProjectDetailModal from './ProjectDetailModal';
+import { Globe, ExternalLink, Star, Code, TrendingUp, Camera, Check, Copy, Menu, X } from 'lucide-react';
 
-function App() {
-  const [selectedFilter, setSelectedFilter] = useState('All');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [contactModalOpen, setContactModalOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [zoomedImage, setZoomedImage] = useState<string | null>(null);
-  const { scrollYProgress } = useScroll();
-  const opacity = useTransform(scrollYProgress, [0, 0.2], [1, 0.3]);
+gsap.registerPlugin(ScrollTrigger);
 
-  const filteredProjects = selectedFilter === 'All'
-    ? projects
-    : projects.filter(p => p.category === selectedFilter);
+const HLS_SRC = 'https://stream.mux.com/Aa02T7oM1wH5Mk5EEVDYhbZ1ChcdhRsS2m1NYyx4Ua1g.m3u8';
+
+/* ──────────────────────────────────────────────────────
+   HLS VIDEO HOOK
+────────────────────────────────────────────────────── */
+function useHlsVideo(videoRef: React.RefObject<HTMLVideoElement | null>) {
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (Hls.isSupported()) {
+      const hls = new Hls({ enableWorker: false });
+      hls.loadSource(HLS_SRC);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(() => {});
+      });
+      return () => hls.destroy();
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = HLS_SRC;
+      video.play().catch(() => {});
+    }
+  }, [videoRef]);
+}
+
+/* ──────────────────────────────────────────────────────
+   1. LOADING SCREEN
+────────────────────────────────────────────────────── */
+function LoadingScreen({ onComplete }: { onComplete: () => void }) {
+  const [count, setCount] = useState(0);
+  const [roleIndex, setRoleIndex] = useState(0);
+  const roles = ['Engineer', 'Design', 'Scale'];
 
   useEffect(() => {
-    if (selectedProject || zoomedImage || contactModalOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
+    const duration = 2700;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.floor(eased * 100));
+      if (progress < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        setTimeout(onComplete, 300);
+      }
     };
-  }, [selectedProject, zoomedImage, contactModalOpen]);
+    requestAnimationFrame(tick);
+  }, [onComplete]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setRoleIndex((i) => (i + 1) % roles.length);
+    }, 900);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
-    <div className="bg-[#0a0a0a] text-white overflow-x-hidden">
-      <Navbar
-        mobileMenuOpen={mobileMenuOpen}
-        setMobileMenuOpen={setMobileMenuOpen}
-        onContactClick={() => setContactModalOpen(true)}
-      />
-      <Hero opacity={opacity} onContactClick={() => setContactModalOpen(true)} />
-      <TrustedByMarquee />
-      <Portfolio
-        selectedFilter={selectedFilter}
-        setSelectedFilter={setSelectedFilter}
-        filteredProjects={filteredProjects}
-        onProjectClick={setSelectedProject}
-      />
-      <Testimonials />
-      <Services />
-      <About />
-      <Footer />
+    <motion.div
+      exit={{ opacity: 0, scale: 1.05 }}
+      transition={{ duration: 0.6, ease: 'easeInOut' }}
+      className="fixed inset-0 z-[9999] bg-[hsl(var(--bg))] flex flex-col p-8 md:p-12"
+    >
+      {/* Top-left label */}
+      <div className="text-xs text-muted uppercase tracking-[0.3em] font-body">AXIOM DIGITAL</div>
 
-      <ContactModal
-        isOpen={contactModalOpen}
-        onClose={() => setContactModalOpen(false)}
-      />
+      {/* Center: cycling role words */}
+      <div className="flex-1 flex items-center justify-center">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={roleIndex}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.35 }}
+            className="font-display italic text-5xl md:text-7xl text-text-primary/80"
+          >
+            {roles[roleIndex]}
+          </motion.p>
+        </AnimatePresence>
+      </div>
 
-      <ProjectDetailModal
-        project={selectedProject}
-        onClose={() => setSelectedProject(null)}
-        onImageZoom={setZoomedImage}
-      />
-      <ImageZoomModal
-        imageUrl={zoomedImage}
-        onClose={() => setZoomedImage(null)}
-      />
-    </div>
+      {/* Bottom: counter + progress bar */}
+      <div className="flex flex-col gap-4">
+        <div className="flex items-end justify-between">
+          <div />
+          <span className="text-9xl font-display tabular-nums text-text-primary leading-none select-none">
+            {String(count).padStart(3, '0')}
+          </span>
+        </div>
+        <div className="h-[3px] w-full bg-stroke rounded-full overflow-hidden">
+          <motion.div
+            className="h-full accent-gradient glow-bar rounded-full"
+            style={{ scaleX: count / 100, transformOrigin: 'left center' }}
+          />
+        </div>
+      </div>
+    </motion.div>
   );
 }
 
-function Navbar({ mobileMenuOpen, setMobileMenuOpen, onContactClick }: {
-  mobileMenuOpen: boolean;
-  setMobileMenuOpen: (open: boolean) => void;
-  onContactClick: () => void;
-}) {
+/* ──────────────────────────────────────────────────────
+   2. NAVBAR
+────────────────────────────────────────────────────── */
+function Navbar({ onContactClick: _onContactClick }: { onContactClick: () => void }) {
   const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 60);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const navLinks = [
     { name: 'Work', href: '#work' },
     { name: 'Capabilities', href: '#capabilities' },
     { name: 'Tech Stack', href: '#tech-stack' },
-    { name: 'Reviews', href: '#reviews' }
+    { name: 'Reviews', href: '#reviews' },
   ];
 
   return (
     <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-[#0a0a0a]/80 backdrop-blur-xl border-b border-white/10' : 'bg-transparent'
-        }`}
+      initial={{ y: -80, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.7, delay: 0.1, ease: 'easeOut' }}
+      className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-5 px-6"
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
-          <motion.div
-            className="text-2xl font-bold tracking-tighter"
-            whileHover={{ scale: 1.05 }}
-          >
-            Axiom Digital
-          </motion.div>
+      <div
+        className={`flex items-center gap-2 px-2 py-2 rounded-full transition-all duration-300 ${
+          scrolled
+            ? 'backdrop-blur-md border border-white/10 bg-surface shadow-xl'
+            : 'backdrop-blur-md border border-white/10 bg-surface/80'
+        }`}
+      >
+        {/* Logo */}
+        <div className="px-4 py-1.5 text-sm font-semibold tracking-tight text-text-primary">
+          AXIOM DIGITAL
+        </div>
 
-          <div className="hidden md:flex items-center gap-8">
+        {/* Desktop links */}
+        <div className="hidden md:flex items-center gap-1">
+          {navLinks.map((link) => (
+            <a
+              key={link.name}
+              href={link.href}
+              className="px-4 py-2 text-sm text-muted hover:text-text-primary transition-colors duration-200 rounded-full hover:bg-white/5"
+            >
+              {link.name}
+            </a>
+          ))}
+        </div>
+
+        {/* CTA */}
+        <a
+          href="https://cal.com/axiomdigital/30min"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="relative hidden md:flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium text-text-primary border border-white/20 hover:border-transparent overflow-hidden group transition-all duration-300"
+        >
+          <span className="absolute inset-0 accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          <span className="relative z-10">Start a Project ↗</span>
+        </a>
+
+        {/* Mobile toggle */}
+        <button
+          className="md:hidden p-2 text-text-primary"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          id="mobile-menu-toggle"
+        >
+          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+      </div>
+
+      {/* Mobile dropdown */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="absolute top-full mt-2 left-4 right-4 backdrop-blur-md border border-white/10 bg-surface rounded-2xl p-4 shadow-2xl"
+          >
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
-                className="text-zinc-400 hover:text-white transition-colors duration-200 text-sm font-medium"
+                onClick={() => setMobileOpen(false)}
+                className="block px-4 py-3 text-sm text-muted hover:text-text-primary transition-colors"
               >
                 {link.name}
               </a>
             ))}
-            <motion.a
+            <a
               href="https://cal.com/axiomdigital/30min"
               target="_blank"
               rel="noopener noreferrer"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="relative px-6 py-2.5 rounded-full font-medium text-sm text-white overflow-hidden group border border-white/20 hover:border-blue-500/50 transition-colors"
+              className="mt-2 flex items-center justify-center px-5 py-3 rounded-xl text-sm font-medium text-text-primary accent-gradient"
             >
-              <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-blue-500/20 to-purple-500/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-              <span className="relative z-10 flex items-center gap-2">Start a Project</span>
-            </motion.a>
-          </div>
-
-          <button
-            className="md:hidden text-white"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        </div>
-      </div>
-
-      {mobileMenuOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          className="md:hidden bg-[#0a0a0a] border-t border-white/10"
-        >
-          <div className="px-6 py-6 space-y-4">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                className="block text-zinc-400 hover:text-white transition-colors text-lg"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {link.name}
-              </a>
-            ))}
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onContactClick();
-              }}
-              className="w-full relative px-6 py-3 rounded-full font-medium text-white border border-white/20 overflow-hidden"
-            >
-              <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-blue-500/30 to-purple-500/30" />
-              <span className="relative z-10">Start a Project</span>
-            </button>
-          </div>
-        </motion.div>
-      )}
+              Start a Project ↗
+            </a>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.nav>
   );
 }
 
-function Hero({ opacity, onContactClick }: { opacity: MotionValue<number>; onContactClick: () => void }) {
-  const tools = [
-    { name: 'React', color: 'text-cyan-400', bg: 'bg-cyan-400/10' },
-    { name: 'Next.js', color: 'text-white', bg: 'bg-white/10' },
-    { name: 'Tailwind CSS', color: 'text-sky-400', bg: 'bg-sky-400/10' },
-    { name: 'Figma', color: 'text-pink-400', bg: 'bg-pink-400/10' },
-    { name: 'WordPress', color: 'text-blue-500', bg: 'bg-blue-500/10' },
-  ];
+/* ──────────────────────────────────────────────────────
+   3. HERO
+────────────────────────────────────────────────────── */
+function Hero({ onContactClick: _onContactClick }: { onContactClick: () => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
+  const eyebrowRef = useRef<HTMLDivElement>(null);
+  const subtextRef = useRef<HTMLParagraphElement>(null);
+  const ctaRef = useRef<HTMLDivElement>(null);
+
+  useHlsVideo(videoRef);
+
+  useEffect(() => {
+    const tl = gsap.timeline({ delay: 0.3 });
+    tl.fromTo(
+      eyebrowRef.current,
+      { opacity: 0, filter: 'blur(10px)', y: 20 },
+      { opacity: 1, filter: 'blur(0px)', y: 0, duration: 0.8, ease: 'power3.out' }
+    )
+      .fromTo(
+        headlineRef.current,
+        { opacity: 0, y: 40 },
+        { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out' },
+        '-=0.4'
+      )
+      .fromTo(
+        subtextRef.current,
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' },
+        '-=0.5'
+      )
+      .fromTo(
+        ctaRef.current,
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' },
+        '-=0.4'
+      );
+  }, []);
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center pt-20 px-6 overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-[#3B82F6]/20 to-[#8B5CF6]/20 blur-[120px] rounded-full mix-blend-screen animate-pulse pointer-events-none" />
-      
-      <motion.div
-        style={{ opacity }}
-        className="relative z-10 max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center w-full"
-      >
-        <div className="text-left">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="inline-block mb-8"
-          >
-            <div className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 shadow-[0_0_15px_rgba(255,255,255,0.05)]">
-              <span className="text-sm text-zinc-300 font-medium">🌍 Operating Globally from Addis Ababa | ⭐ 5.0 Rated Studio</span>
-            </div>
-          </motion.div>
+    <section ref={heroRef} className="relative min-h-screen flex items-center justify-center overflow-hidden">
+      {/* HLS Video Background */}
+      <video
+        ref={videoRef}
+        autoPlay
+        muted
+        loop
+        playsInline
+        className="absolute inset-0 w-full h-full object-cover"
+      />
+      {/* Overlays */}
+      <div className="absolute inset-0 bg-black/60" />
+      <div className="absolute bottom-0 left-0 right-0 h-48 hero-bottom-fade" />
 
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="text-5xl md:text-6xl lg:text-7xl font-bold mb-6 tracking-tight leading-tight"
-          >
-            Crafting <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 animate-pulse">High-Performance</span> Digital Experiences.
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="text-lg md:text-xl text-zinc-400 mb-10 max-w-xl"
-          >
-            We engineer lightning-fast websites, seamless UI/UX, and scalable web apps for forward-thinking brands. Built with precision. Designed to convert.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="flex flex-col sm:flex-row items-start sm:items-center gap-4"
-          >
-            <motion.a
-              href="https://cal.com/axiomdigital/30min"
-              target="_blank"
-              rel="noopener noreferrer"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="bg-white text-black px-8 py-4 rounded-full font-semibold text-lg hover:bg-zinc-200 transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.2)]"
-            >
-              Book a Discovery Call <ExternalLink size={18} />
-            </motion.a>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => document.getElementById('tech-stack')?.scrollIntoView({ behavior: 'smooth' })}
-              className="px-8 py-4 rounded-full font-semibold text-lg text-white border border-white/10 hover:border-white/30 hover:bg-white/5 transition-all backdrop-blur-sm"
-            >
-              View Tech Stack
-            </motion.button>
-          </motion.div>
+      {/* Content */}
+      <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
+        <div ref={eyebrowRef} className="opacity-0 mb-8">
+          <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted px-5 py-2.5 rounded-full glass-card">
+            🌍 Operating Globally from Addis Ababa&nbsp;|&nbsp;⭐ 5.0 Rated Studio
+          </span>
         </div>
 
-        <div className="relative h-[600px] hidden lg:block" id="tech-stack" style={{ perspective: '1000px' }}>
-          <motion.div 
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 1, delay: 0.5 }}
-            className="relative w-full h-full transform-gpu transition-transform duration-700 hover:scale-105 relative"
-            style={{ transformStyle: 'preserve-3d', transform: 'rotateY(-15deg) rotateX(10deg)' }}
+        <h1
+          ref={headlineRef}
+          className="opacity-0 text-5xl md:text-7xl lg:text-8xl font-display leading-[0.9] text-text-primary mb-8"
+        >
+          Crafting{' '}
+          <em className="not-italic accent-gradient-text">High-Performance</em>
+          <br />
+          Digital Experiences.
+        </h1>
+
+        <p
+          ref={subtextRef}
+          className="opacity-0 text-lg md:text-xl text-muted max-w-2xl mx-auto mb-10 leading-relaxed"
+        >
+          We engineer lightning-fast websites and scalable web apps for forward-thinking brands.
+        </p>
+
+        <div ref={ctaRef} className="opacity-0 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <motion.a
+            href="https://cal.com/axiomdigital/30min"
+            target="_blank"
+            rel="noopener noreferrer"
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.97 }}
+            className="flex items-center gap-2 px-8 py-4 rounded-full bg-text-primary text-bg font-semibold text-base shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:shadow-[0_0_40px_rgba(255,255,255,0.35)] transition-all duration-300"
           >
-            {tools.map((tool, index) => (
-              <motion.div
-                key={tool.name}
-                animate={{ 
-                  y: [0, -15, 0]
-                }}
-                transition={{ 
-                  duration: 4 + index, 
-                  repeat: Infinity, 
-                  ease: "easeInOut",
-                  delay: index * 0.5
-                }}
-                className={`absolute p-6 rounded-3xl border border-white/10 backdrop-blur-xl ${tool.bg} shadow-2xl flex items-center justify-center`}
-                style={{
-                  top: `${10 + index * 15}%`,
-                  left: `${10 + (index % 3) * 20}%`,
-                  width: '160px',
-                  height: '160px',
-                  zIndex: tools.length - index,
-                  boxShadow: 'inset 0 0 20px rgba(255,255,255,0.05), 0 20px 40px rgba(0,0,0,0.5)',
-                  transform: `translateZ(${index * 30}px)`
-                }}
-              >
-                <div className="text-center">
-                  <span className={`font-bold tracking-tight text-xl ${tool.color}`}>{tool.name}</span>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
+            Book a Discovery Call <ExternalLink size={16} />
+          </motion.a>
+          <motion.a
+            href="#work"
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.97 }}
+            className="flex items-center gap-2 px-8 py-4 rounded-full glass-card text-text-primary font-medium text-base hover:bg-white/10 transition-all duration-300"
+          >
+            Explore Our Projects
+          </motion.a>
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }
 
-function TrustedByMarquee() {
+/* ──────────────────────────────────────────────────────
+   4. TRUSTED CLIENTS MARQUEE
+────────────────────────────────────────────────────── */
+function TrustedMarquee() {
   return (
-    <section className="py-16 border-y border-zinc-800 overflow-hidden">
+    <section className="py-12 border-y border-stroke overflow-hidden bg-surface/50">
       <div className="flex items-center gap-8 animate-marquee whitespace-nowrap">
-        {[...clients, ...clients].map((client, index) => (
-          <span
-            key={index}
-            className="text-2xl md:text-3xl font-bold text-zinc-700 hover:text-zinc-500 transition-colors"
-          >
-            {client} •
+        {[...clients, ...clients].map((client, i) => (
+          <span key={i} className="text-xl md:text-2xl font-semibold text-muted hover:text-text-primary/60 transition-colors shrink-0">
+            {client}&nbsp;•
           </span>
         ))}
       </div>
@@ -306,21 +342,210 @@ function TrustedByMarquee() {
   );
 }
 
-function Portfolio({
-  selectedFilter,
-  setSelectedFilter,
-  filteredProjects,
-  onProjectClick
-}: {
-  selectedFilter: string;
-  setSelectedFilter: (filter: string) => void;
-  filteredProjects: Project[];
-  onProjectClick: (project: Project) => void;
-}) {
-  const filters = ['All', 'Coffee', 'Tech', 'Media'];
+/* ──────────────────────────────────────────────────────
+   5. THE POLYMATH ADVANTAGE
+────────────────────────────────────────────────────── */
+function PolymathAdvantage() {
+  const superpowers = [
+    {
+      icon: <Code size={22} />,
+      title: 'Technical Architecture',
+      subtext: 'Expert Next.js & React engineering for lightning-fast, scalable web apps.',
+      iconColor: 'text-blue-400',
+      iconBg: 'bg-blue-500/10',
+      hoverGlow: 'hover:shadow-[inset_0_0_40px_rgba(59,130,246,0.15)]',
+      hoverBorder: 'hover:border-blue-500/40',
+    },
+    {
+      icon: <TrendingUp size={22} />,
+      title: 'Business & Conversion Strategy',
+      subtext: 'Financial acumen meets digital funnels — ROI-optimized at every layer.',
+      iconColor: 'text-emerald-400',
+      iconBg: 'bg-emerald-500/10',
+      hoverGlow: 'hover:shadow-[inset_0_0_40px_rgba(34,197,94,0.15)]',
+      hoverBorder: 'hover:border-emerald-500/40',
+    },
+    {
+      icon: <Camera size={22} />,
+      title: 'Cinematic Brand Storytelling',
+      subtext: 'Film school principles applied to UI motion, visual hierarchy & brand narrative.',
+      iconColor: 'text-amber-400',
+      iconBg: 'bg-amber-500/10',
+      hoverGlow: 'hover:shadow-[inset_0_0_40px_rgba(245,158,11,0.15)]',
+      hoverBorder: 'hover:border-amber-500/40',
+    },
+  ];
 
   return (
-    <section id="work" className="py-24 px-6 lg:px-8">
+    <section id="capabilities" className="py-20 md:py-28 px-6 bg-[hsl(var(--bg))]">
+      <div className="max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          {/* Left */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, ease: 'easeOut' }}
+          >
+            <p className="text-xs uppercase tracking-[0.25em] text-muted mb-6 font-body">
+              Our Differentiator
+            </p>
+            <h2 className="text-5xl md:text-6xl lg:text-7xl font-display leading-[1] text-text-primary mb-8">
+              The Polymath<br />
+              <em>Advantage.</em>
+            </h2>
+            <p className="text-lg text-muted leading-relaxed max-w-lg">
+              Led by <span className="text-text-primary font-semibold">Biniyam Dereje</span>. Bridging
+              hardcore engineering, financial strategy, and cinematic art — we don't just build
+              websites, we craft experiences that inspire, convert, and scale globally.
+            </p>
+          </motion.div>
+
+          {/* Right: Cards */}
+          <motion.div
+            initial={{ opacity: 0, x: 30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, ease: 'easeOut' }}
+            className="flex flex-col gap-4"
+          >
+            {superpowers.map((card, index) => (
+              <motion.div
+                key={card.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: index * 0.12 }}
+                className={`group flex items-start gap-5 p-6 rounded-2xl glass-card border border-stroke ${card.hoverBorder} ${card.hoverGlow} transition-all duration-300 cursor-default`}
+              >
+                <div
+                  className={`flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl ${card.iconBg} ${card.iconColor}`}
+                >
+                  {card.icon}
+                </div>
+                <div>
+                  <h3 className="font-semibold text-text-primary text-base mb-1">{card.title}</h3>
+                  <p className="text-sm text-muted leading-relaxed">{card.subtext}</p>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────
+   6. SOCIAL PROOF (REVIEWS)
+────────────────────────────────────────────────────── */
+function SocialProof() {
+  return (
+    <section id="reviews" className="py-20 md:py-24 bg-surface/40 border-y border-stroke overflow-hidden">
+      <div className="max-w-7xl mx-auto px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16"
+        >
+          <div className="flex justify-center items-center gap-2 mb-6">
+            {[...Array(5)].map((_, i) => (
+              <Star key={i} size={18} className="text-blue-400 fill-blue-400" />
+            ))}
+            <span className="ml-2 text-sm font-medium text-muted">5.0 / 5.0</span>
+          </div>
+          <h2 className="text-4xl md:text-5xl font-display leading-tight text-text-primary mb-4">
+            Trusted across borders.
+          </h2>
+          <p className="text-lg text-muted">Rated 5.0/5 globally on Upwork & Fiverr.</p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+          {testimonials.map((t, index) => (
+            <motion.a
+              key={t.id}
+              href={t.platformLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              whileHover={{ y: -6, boxShadow: 'inset 0 0 30px rgba(59,130,246,0.08)' }}
+              transition={{ duration: 0.35, delay: index * 0.1 }}
+              className={`p-8 rounded-3xl glass-card border border-stroke flex flex-col justify-between transition-all duration-300 ${
+                t.platform === 'Upwork' ? 'hover:border-[#14A800]/40' : 'hover:border-[#1DBF73]/40'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex gap-1">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} size={14} className="text-blue-400 fill-blue-400" />
+                    ))}
+                  </div>
+                  <span
+                    className={`text-xs font-semibold px-3 py-1 rounded-full border ${
+                      t.platform === 'Upwork'
+                        ? 'bg-[#14A800]/10 text-[#14A800] border-[#14A800]/20'
+                        : 'bg-[#1DBF73]/10 text-[#1DBF73] border-[#1DBF73]/20'
+                    }`}
+                  >
+                    {t.platform}
+                  </span>
+                </div>
+                <p className="text-base text-text-primary/90 leading-relaxed font-medium mb-8">
+                  "{t.text}"
+                </p>
+              </div>
+              <div className="flex items-center gap-3 pt-5 border-t border-stroke">
+                <div
+                  className={`w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm uppercase ${
+                    t.platform === 'Upwork' ? 'bg-[#14A800]' : 'bg-[#1DBF73]'
+                  }`}
+                >
+                  {t.name.charAt(0)}
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-text-primary">{t.name}</p>
+                  <p className="text-xs text-muted">{t.location}</p>
+                </div>
+              </div>
+            </motion.a>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────
+   7. BENTO GALLERY
+────────────────────────────────────────────────────── */
+const GALLERY_PROJECTS = [
+  { id: 1,  title: 'UniAutoApp',               category: 'SaaS',        featured: true },
+  { id: 2,  title: 'Blockchain Bible App',      category: 'Web3',        featured: false },
+  { id: 3,  title: 'Suq',                       category: 'E-Commerce',  featured: false },
+  { id: 5,  title: 'Halada',                    category: 'Growth',      featured: false },
+  { id: 6,  title: 'True Praise Sound',         category: 'Media',       featured: false },
+  { id: 8,  title: 'Simama Express',            category: 'Coffee',      featured: false },
+  { id: 10, title: 'Sheko Coffee',              category: 'Coffee',      featured: false },
+  { id: 11, title: 'Mission 180',               category: 'Media',       featured: false },
+  { id: 19, title: 'Herby Box',                 category: 'E-Commerce',  featured: false },
+  { id: 13, title: 'Bluebird Millcreek',        category: 'Tech',        featured: false },
+  { id: 16, title: 'Origin Coffee',             category: 'E-Commerce',  featured: false },
+  { id: 17, title: 'Mobile World Prototype',    category: 'UI/UX',       featured: false },
+];
+
+function BentoGallery({ onProjectClick }: { onProjectClick: (p: Project) => void }) {
+  const galleryProjects = GALLERY_PROJECTS.map(({ id, featured }) => {
+    const p = projects.find((pr) => pr.id === id);
+    return p ? { ...p, featured } : null;
+  }).filter(Boolean) as (Project & { featured: boolean })[];
+
+  return (
+    <section id="work" className="min-h-screen bg-[hsl(var(--bg))] py-20 md:py-28 px-6">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -329,30 +554,19 @@ function Portfolio({
           transition={{ duration: 0.6 }}
           className="mb-16"
         >
-          <h2 className="text-5xl md:text-7xl font-bold mb-8">Selected Work.</h2>
-
-          <div className="flex flex-wrap gap-3">
-            {filters.map((filter) => (
-              <button
-                key={filter}
-                onClick={() => setSelectedFilter(filter)}
-                className={`px-6 py-2.5 rounded-full font-medium transition-all ${selectedFilter === filter
-                  ? 'bg-white text-black'
-                  : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700 border border-white/5'
-                  }`}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
+          <p className="text-xs uppercase tracking-[0.25em] text-muted mb-4 font-body">Our Work</p>
+          <h2 className="text-5xl md:text-7xl font-display leading-[1] text-text-primary">
+            Featured <em>projects</em>
+          </h2>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-auto">
-          {filteredProjects.map((project, index) => (
-            <ProjectCard
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {galleryProjects.map((project, index) => (
+            <BentoCard
               key={project.id}
               project={project}
               index={index}
+              featured={project.featured}
               onProjectClick={onProjectClick}
             />
           ))}
@@ -362,67 +576,53 @@ function Portfolio({
   );
 }
 
-function ProjectCard({
+function BentoCard({
   project,
   index,
-  onProjectClick
+  featured,
+  onProjectClick,
 }: {
   project: Project;
   index: number;
-  onProjectClick: (project: Project) => void;
+  featured: boolean;
+  onProjectClick: (p: Project) => void;
 }) {
-  const [isHovered, setIsHovered] = useState(false);
-
-  // First card and every 5th card spans 2 columns for a featured look
-  const isFeatured = index === 0 || index % 5 === 0;
-
-  const handleCardClick = (e: React.MouseEvent) => {
-    const target = e.target as HTMLElement;
-    if (!target.closest('.control-bar')) {
-      onProjectClick(project);
-    }
-  };
-
   return (
     <motion.div
-      layoutId={`project-${project.id}`}
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.6, delay: Math.min(index * 0.07, 0.4) }}
-      onClick={handleCardClick}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      className={`group relative overflow-hidden rounded-3xl cursor-pointer min-h-[380px] ${
-        isFeatured ? 'md:col-span-2 row-span-1' : ''
+      transition={{ duration: 0.55, delay: Math.min(index * 0.07, 0.4) }}
+      onClick={() => onProjectClick(project)}
+      className={`relative overflow-hidden rounded-3xl group min-h-[400px] block cursor-pointer ${
+        featured ? 'md:col-span-2' : ''
       }`}
     >
-      {/* --- Image Layer (absolute background) --- */}
+      {/* Image */}
       <div className="absolute inset-0 bg-zinc-900">
-        {project.title.includes('Simama') || project.image.toLowerCase().includes('logo') ? (
-          <div className="w-full h-full flex items-center justify-center bg-zinc-900">
+        {project.image.toLowerCase().includes('logo') || project.title.includes('Simama') ? (
+          <div className="w-full h-full flex items-center justify-center bg-surface">
             <img
               src={project.image}
               alt={project.title}
-              className="h-[70%] w-auto object-contain transition-transform duration-700 group-hover:scale-105 opacity-90"
+              className="h-[65%] w-auto object-contain transition-transform duration-700 group-hover:scale-105"
             />
           </div>
         ) : (
           <img
             src={project.image}
             alt={project.title}
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            className="absolute inset-0 object-cover w-full h-full transition-transform duration-700 group-hover:scale-105"
           />
         )}
       </div>
 
-      {/* --- Gradient Mask (crucial for text legibility) --- */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/10 transition-opacity duration-300" />
+      {/* Gradient mask */}
+      <div className="absolute inset-0 card-gradient-mask" />
 
-      {/* --- Content Wrapper: top badges + bottom text --- */}
-      <div className="relative z-10 flex flex-col justify-between h-full p-6 min-h-[380px]">
-
-        {/* Top Area: Badges */}
+      {/* Content */}
+      <div className="relative z-10 flex flex-col justify-between h-full p-6 min-h-[400px]">
+        {/* Top: Badges */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="bg-white/10 backdrop-blur-md text-white border border-white/20 px-3 py-1 text-xs rounded-full font-medium">
             {project.category}
@@ -433,350 +633,113 @@ function ProjectCard({
           {project.liveLink && project.liveLink !== '#' && (
             <span className="flex items-center gap-1.5 bg-emerald-500/20 backdrop-blur-md text-emerald-300 border border-emerald-500/30 px-3 py-1 text-xs rounded-full font-medium">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
               </span>
               Live
             </span>
           )}
         </div>
 
-        {/* Bottom Area: Title + Description + Actions */}
+        {/* Bottom: Title */}
         <div>
-          <div className="mb-4">
-            <h3 className="text-xl md:text-2xl font-bold text-white mb-2 leading-tight group-hover:text-zinc-100 transition-colors">
-              {project.title}
-            </h3>
-            <p className="text-sm text-zinc-400 leading-relaxed line-clamp-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              {project.description}
-            </p>
-          </div>
+          <h3 className="text-xl md:text-2xl font-bold text-white mb-2 leading-tight">
+            {project.title}
+          </h3>
+          <p className="text-sm text-zinc-400 leading-relaxed line-clamp-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+            {project.description}
+          </p>
 
-          {/* Frosted Glass Control Bar — slides up on hover */}
-          <AnimatePresence>
-            {isHovered && (project.liveLink || project.githubLink) && (
-              <motion.div
-                initial={{ y: 8, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 8, opacity: 0 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                className="control-bar flex items-center gap-3 mt-2"
-                onMouseDown={(e) => e.stopPropagation()}
+          {/* Hover action */}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            whileHover={{ opacity: 1, y: 0 }}
+            className="mt-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+          >
+            {project.liveLink && project.liveLink !== '#' && (
+              <a
+                href={project.liveLink}
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-medium backdrop-blur-md transition-all"
               >
-                {project.liveLink && project.liveLink !== '#' && (
-                  <motion.a
-                    href={project.liveLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-medium backdrop-blur-md transition-all"
-                  >
-                    <ExternalLink size={12} /> Launch Site
-                  </motion.a>
-                )}
-                {project.githubLink && (
-                  <motion.a
-                    href={project.githubLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-medium backdrop-blur-md transition-all"
-                  >
-                    <Github size={12} /> Source
-                  </motion.a>
-                )}
-              </motion.div>
+                <ExternalLink size={12} /> Launch Site
+              </a>
             )}
-          </AnimatePresence>
+          </motion.div>
         </div>
       </div>
     </motion.div>
   );
 }
 
-function Testimonials() {
-  return (
-    <section id="reviews" className="py-24 px-6 lg:px-8 border-t border-white/5 relative overflow-hidden bg-[#0A0A0A]">
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#3B82F6]/5 blur-[120px] rounded-full pointer-events-none" />
-      
-      <div className="max-w-7xl mx-auto relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mb-16 text-center"
-        >
-          <div className="flex justify-center gap-4 mb-8 flex-wrap">
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md shadow-lg">
-              <span className="font-bold text-white leading-none">Rated 5.0/5</span>
-              <div className="flex items-center gap-0.5">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={14} className="text-[#3B82F6] fill-[#3B82F6]" />
-                ))}
-              </div>
-              <span className="text-sm text-zinc-300 font-medium ml-1">Worldwide</span>
-            </div>
-          </div>
-
-          <h2 className="text-4xl md:text-5xl font-bold mb-6 text-white tracking-tight">
-            Trusted across borders.
-          </h2>
-          <p className="text-xl text-zinc-400">
-            Rated 5.0/5 on global platforms.
-          </p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          {testimonials.map((testimonial, index) => (
-            <motion.a
-              href={testimonial.platformLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              key={testimonial.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              whileHover={{ scale: 1.02, y: -5, boxShadow: 'inset 0 0 20px rgba(255,255,255,0.05)' }}
-              transition={{ duration: 0.3, delay: index * 0.1 }}
-              className={`p-8 rounded-3xl bg-white/[0.03] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.5)] flex flex-col justify-between transition-all duration-300 ${testimonial.platform === 'Upwork' ? 'hover:border-[#14A800]/50' : 'hover:border-[#1DBF73]/50'}`}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-8">
-                  <div className="flex gap-1">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} size={16} className={`text-[#3B82F6] fill-[#3B82F6]`} />
-                    ))}
-                  </div>
-                  <span className={`text-xs font-semibold px-3 py-1 rounded-full ${testimonial.platform === 'Upwork' ? 'bg-[#14A800]/10 text-[#14A800] border-[#14A800]/20' : 'bg-[#1DBF73]/10 text-[#1DBF73] border-[#1DBF73]/20'} border`}>
-                    {testimonial.platform}
-                  </span>
-                </div>
-
-                <p className="text-lg text-white mb-10 leading-relaxed font-medium">"{testimonial.text}"</p>
-              </div>
-
-              <div className="flex items-center gap-4 mt-auto pt-6 border-t border-white/10">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-lg uppercase shadow-lg ${testimonial.platform === 'Upwork' ? 'bg-[#14A800]' : 'bg-[#1DBF73]'}`}>
-                  {testimonial.name.charAt(0)}
-                </div>
-                <div>
-                  <h4 className="font-bold text-white text-sm tracking-wide">{testimonial.name}</h4>
-                </div>
-              </div>
-            </motion.a>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Services() {
-  return (
-    <section id="capabilities" className="py-24 px-6 lg:px-8 relative mb-20">
-      <div className="max-w-6xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mb-16"
-        >
-          <h2 className="text-4xl md:text-5xl lg:text-7xl font-bold mb-6 tracking-tight">Capabilities.</h2>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 md:grid-rows-2 gap-6 h-auto md:h-[500px]">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            whileHover={{ boxShadow: 'inset 0 0 40px rgba(59, 130, 246, 0.15)' }}
-            className="group md:col-span-2 md:row-span-2 p-10 rounded-3xl bg-white/[0.02] border border-white/10 hover:border-blue-500/40 transition-all duration-300 backdrop-blur-md flex flex-col justify-end relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 p-8 text-blue-500/10 group-hover:text-blue-500/30 transition-colors transform group-hover:scale-110 duration-500">
-              <Code size={200} strokeWidth={1} />
-            </div>
-            <div className="relative z-10">
-              <h3 className="text-3xl font-bold mb-4 text-white">Custom Web Development</h3>
-              <p className="text-xl text-zinc-400 max-w-md leading-relaxed">From Figma to fully functional Next.js/React web applications. Engineered for performance and scale.</p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            whileHover={{ boxShadow: 'inset 0 0 30px rgba(139, 92, 246, 0.15)' }}
-            className="group p-8 rounded-3xl bg-white/[0.02] border border-white/10 hover:border-purple-500/40 transition-all duration-300 backdrop-blur-md flex flex-col justify-end relative overflow-hidden"
-          >
-            <div className="absolute top-4 right-4 text-purple-500/10 group-hover:text-purple-500/30 transition-colors transform group-hover:scale-110 duration-500">
-              <Globe size={100} strokeWidth={1} />
-            </div>
-            <div className="relative z-10">
-              <h3 className="text-2xl font-bold mb-3 text-white">High-Converting Landing Pages</h3>
-              <p className="text-zinc-400">Pages engineered natively for conversion.</p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            whileHover={{ boxShadow: 'inset 0 0 30px rgba(236, 72, 153, 0.15)' }}
-            className="group p-8 rounded-3xl bg-white/[0.02] border border-white/10 hover:border-pink-500/40 transition-all duration-300 backdrop-blur-md flex flex-col justify-end relative overflow-hidden"
-          >
-            <div className="absolute top-6 right-6 text-pink-500/10 group-hover:text-pink-500/30 transition-colors transform group-hover:scale-110 duration-500">
-              <Palette size={80} strokeWidth={1} />
-            </div>
-            <div className="relative z-10">
-              <h3 className="text-2xl font-bold mb-3 text-white">UI/UX Branding & Strategy</h3>
-              <p className="text-zinc-400">Visual identity mapping.</p>
-            </div>
-          </motion.div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function About() {
-  const superpowers = [
-    {
-      icon: <Code size={22} />,
-      title: 'Technical Architecture',
-      subtext: 'Expert Next.js & React development for lightning-fast, scalable web apps.',
-      iconColor: 'text-blue-400',
-      iconBg: 'bg-blue-500/10',
-      hoverBorder: 'hover:border-blue-500/40',
-      hoverGlow: 'hover:shadow-[inset_0_0_30px_rgba(59,130,246,0.12)]',
-    },
-    {
-      icon: <TrendingUp size={22} />,
-      title: 'Business & Conversion Strategy',
-      subtext: 'Leveraging financial acumen to build funnels that maximize ROI and drive revenue.',
-      iconColor: 'text-emerald-400',
-      iconBg: 'bg-emerald-500/10',
-      hoverBorder: 'hover:border-emerald-500/40',
-      hoverGlow: 'hover:shadow-[inset_0_0_30px_rgba(34,197,94,0.12)]',
-    },
-    {
-      icon: <Camera size={22} />,
-      title: 'Cinematic Brand Storytelling',
-      subtext: 'Applying film school principles to UI motion, visual hierarchy, and brand narrative.',
-      iconColor: 'text-amber-400',
-      iconBg: 'bg-amber-500/10',
-      hoverBorder: 'hover:border-amber-500/40',
-      hoverGlow: 'hover:shadow-[inset_0_0_30px_rgba(245,158,11,0.12)]',
-    },
-  ];
-
-  return (
-    <section id="about" className="py-24 px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          {/* Left: Narrative */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <h2 className="text-5xl md:text-6xl lg:text-7xl font-bold mb-8 tracking-tight leading-tight">
-              The Polymath Advantage.
-            </h2>
-            <p className="text-xl text-zinc-400 leading-relaxed">
-              Led by <span className="text-white font-semibold">Biniyam Dereje</span>. Bridging the gap between hardcore engineering, financial strategy, and cinematic art. We don't just write code—we build digital experiences that inspire, convert, and scale globally.
-            </p>
-          </motion.div>
-
-          {/* Right: Superpower Cards */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="flex flex-col gap-4"
-          >
-            {superpowers.map((card, index) => (
-              <motion.div
-                key={card.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className={`group flex items-start gap-5 p-6 rounded-2xl bg-white/[0.02] backdrop-blur-md border border-white/10 ${card.hoverBorder} ${card.hoverGlow} transition-all duration-300 cursor-default`}
-              >
-                <div className={`flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-xl ${card.iconBg} ${card.iconColor} transition-all duration-300`}>
-                  {card.icon}
-                </div>
-                <div>
-                  <h3 className="font-semibold text-white text-base mb-1">{card.title}</h3>
-                  <p className="text-sm text-zinc-400 leading-relaxed">{card.subtext}</p>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Footer() {
+/* ──────────────────────────────────────────────────────
+   8. CLIMAX FOOTER CTA
+────────────────────────────────────────────────────── */
+function FooterCTA() {
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [copied, setCopied] = useState(false);
   const email = 'benjamindereje12@gmail.com';
 
-  const handleCopy = () => {
+  useHlsVideo(videoRef);
+
+  const handleCopy = useCallback(() => {
     navigator.clipboard.writeText(email).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
-  };
+  }, []);
 
   return (
-    <footer id="contact" className="py-32 px-6 lg:px-8 border-t border-white/[0.06]">
-      <div className="max-w-5xl mx-auto">
-        {/* Massive CTA Headline */}
+    <footer id="contact" className="relative bg-[hsl(var(--bg))] pt-20 md:pt-28 pb-8 overflow-hidden">
+      {/* Background video (flipped) */}
+      <div className="absolute inset-0 overflow-hidden">
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="w-full h-full object-cover scale-y-[-1] opacity-30"
+        />
+        <div className="absolute inset-0 bg-black/80" />
+      </div>
+
+      <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
+        {/* Headline */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-16"
+          transition={{ duration: 0.8, ease: 'easeOut' }}
         >
-          <h2 className="text-6xl sm:text-7xl md:text-8xl lg:text-[6rem] xl:text-[7rem] font-bold mb-14 tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500">
-            Let's Build<br />Your Legacy.
+          <h2 className="text-6xl sm:text-7xl md:text-8xl lg:text-[6rem] font-display leading-none text-text-primary mb-12">
+            Let's Build<br />
+            <em>Your Legacy.</em>
           </h2>
 
-          {/* Action Row */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            {/* Primary CTA */}
+          {/* Action buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20">
             <motion.a
               href="https://cal.com/axiomdigital/30min"
               target="_blank"
               rel="noopener noreferrer"
               whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              className="inline-flex items-center gap-2 bg-white text-black px-8 py-4 rounded-full font-bold text-base hover:bg-zinc-100 transition-all duration-300 shadow-[0_0_30px_rgba(255,255,255,0.15)]">
-              Book a Discovery Call <ExternalLink size={16} />
+              whileTap={{ scale: 0.97 }}
+              className="flex items-center gap-2 px-8 py-4 rounded-full bg-text-primary text-bg font-bold text-base shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:shadow-[0_0_50px_rgba(255,255,255,0.35)] transition-all duration-300"
+            >
+              Book a Discovery Call ↗
             </motion.a>
-
-            {/* Secondary: Click-to-copy email pill */}
             <motion.button
               onClick={handleCopy}
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
-              className="inline-flex items-center gap-3 px-6 py-4 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all duration-300 backdrop-blur-md text-zinc-300 text-base group"
+              className="flex items-center gap-3 px-6 py-4 rounded-full glass-card border border-stroke hover:bg-white/10 hover:border-white/20 transition-all duration-300 text-muted text-base group"
             >
               <span>{email}</span>
               <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-white/10 group-hover:bg-white/20 transition-colors">
-                {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} className="text-zinc-400" />}
+                {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
               </span>
             </motion.button>
           </div>
@@ -786,103 +749,113 @@ function Footer() {
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="mt-4 text-sm text-emerald-400"
+              className="text-sm text-emerald-400 mb-6"
             >
               Email copied to clipboard!
             </motion.p>
           )}
         </motion.div>
 
-        {/* Footer bottom bar */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10 border-t border-white/[0.06]">
-          <div className="text-xl font-bold tracking-tight">Axiom Digital</div>
+        {/* Footer bar */}
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-8 border-t border-stroke">
+          <div className="text-lg font-semibold tracking-tight text-text-primary">Axiom Digital</div>
+          <p className="text-sm text-muted">
+            © {new Date().getFullYear()} Axiom Digital. Crafted with precision.
+          </p>
+        </div>
+      </div>
 
-          <div className="flex items-center gap-5">
-            <a
-              href="https://www.linkedin.com/in/biniyam-dereje-765b7a193/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-zinc-500 hover:text-white transition-colors"
-            >
-              <Linkedin size={20} />
-            </a>
-            <a
-              href="https://github.com/biniyaminr"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-zinc-500 hover:text-white transition-colors"
-            >
-              <Github size={20} />
-            </a>
-          </div>
-
-          <div className="text-zinc-600 text-sm">
-            © 2026 Axiom Digital. All rights reserved.
-          </div>
+      {/* Bottom scrolling marquee */}
+      <div className="absolute bottom-0 left-0 right-0 py-3 border-t border-stroke overflow-hidden">
+        <div className="flex items-center gap-8 animate-marquee-fast whitespace-nowrap">
+          {Array(10).fill('BUILDING THE FUTURE • SCALING GLOBALLY • ').map((text, i) => (
+            <span key={i} className="text-xs uppercase tracking-[0.3em] text-muted/50 shrink-0">
+              {text}
+            </span>
+          ))}
         </div>
       </div>
     </footer>
   );
 }
 
-
-
-function ImageZoomModal({
-  imageUrl,
-  onClose
-}: {
-  imageUrl: string | null;
-  onClose: () => void;
-}) {
+/* ──────────────────────────────────────────────────────
+   IMAGE ZOOM MODAL
+────────────────────────────────────────────────────── */
+function ImageZoomModal({ imageUrl, onClose }: { imageUrl: string | null; onClose: () => void }) {
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    if (imageUrl) {
-      window.addEventListener('keydown', handleEscape);
-      return () => window.removeEventListener('keydown', handleEscape);
-    }
-  }, [imageUrl, onClose]);
-
-  if (!imageUrl) return null;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   return (
     <AnimatePresence>
       {imageUrl && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-black/95 backdrop-blur-md z-[60] flex items-center justify-center p-4"
-          >
-            <button
-              onClick={onClose}
-              className="absolute top-4 right-4 p-2 hover:bg-zinc-800 rounded-full transition-colors z-10"
-            >
-              <X size={24} />
-            </button>
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              className="max-w-7xl max-h-[90vh] w-full h-full"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <img
-                src={imageUrl}
-                alt="Zoomed view"
-                className="w-full h-full object-contain rounded-lg"
-              />
-            </motion.div>
-          </motion.div>
-        </>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+          className="fixed inset-0 z-[9998] bg-black/95 flex items-center justify-center p-4 cursor-zoom-out"
+        >
+          <motion.img
+            initial={{ scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.85, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+            src={imageUrl}
+            alt="Zoomed"
+            className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </motion.div>
       )}
     </AnimatePresence>
   );
 }
 
-export default App;
+/* ──────────────────────────────────────────────────────
+   ROOT APP
+────────────────────────────────────────────────────── */
+export default function App() {
+  const [loading, setLoading] = useState(true);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [zoomedImage, setZoomedImage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (selectedProject || zoomedImage || contactOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => { document.body.style.overflow = 'unset'; };
+  }, [selectedProject, zoomedImage, contactOpen]);
+
+  return (
+    <>
+      <AnimatePresence>{loading && <LoadingScreen onComplete={() => setLoading(false)} />}</AnimatePresence>
+
+      {!loading && (
+        <div className="bg-[hsl(var(--bg))] text-text-primary overflow-x-hidden">
+          <Navbar onContactClick={() => setContactOpen(true)} />
+          <Hero onContactClick={() => setContactOpen(true)} />
+          <TrustedMarquee />
+          <PolymathAdvantage />
+          <SocialProof />
+          <BentoGallery onProjectClick={setSelectedProject} />
+          <FooterCTA />
+        </div>
+      )}
+
+      <ContactModal isOpen={contactOpen} onClose={() => setContactOpen(false)} />
+      <ProjectDetailModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+        onImageZoom={setZoomedImage}
+      />
+      <ImageZoomModal imageUrl={zoomedImage} onClose={() => setZoomedImage(null)} />
+    </>
+  );
+}

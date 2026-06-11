@@ -260,6 +260,15 @@ export const projects: Project[] = [
       '/images/audioEngineering/audio2.png'
     ],
     liveLink: 'https://soundcloud.com/biniyam-dereje'
+  },
+  {
+    id: 19,
+    title: "Herby Box",
+    category: "E-Commerce",
+    location: "Global",
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80",
+    description: "A premium herb subscription box brand with a seamless e-commerce experience. Focused on clean UI, conversion-optimized checkout flows, and a lush editorial aesthetic. Tech Stack: React, Tailwind CSS, Stripe",
+    liveLink: '#'
   }
 ];
 
